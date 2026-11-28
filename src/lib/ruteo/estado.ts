@@ -45,6 +45,27 @@ export type MaquinaEstado = {
   quejas_abiertas: number;
   quejas_tecnicas_30d: number;
   /**
+   * Limpieza profunda: desarmar batidores, tolvas y compresor. Es trabajo
+   * adicional que cuesta ~45 min encima de la parada normal, así que el agente
+   * solo puede colgarle una a cada operador por jornada.
+   *
+   * `pendiente` la prende planeación a mano. `vencida` es la regla de
+   * negocio: ninguna máquina debe pasar de 30 días sin limpieza.
+   */
+  limpieza_profunda_pendiente: boolean;
+  /** Días desde la última limpieza completada. null = nunca se le ha hecho. */
+  dias_sin_limpieza_profunda: number | null;
+  limpieza_profunda_vencida: boolean;
+  /**
+   * Si en esta visita hay que pesar las tolvas. No lo decide el agente: sale
+   * del cierre mensual abierto, del catálogo o de que la máquina nunca se haya
+   * pesado. Cuesta ~12 min medidos, y durante el cierre aplica a TODAS, que es
+   * casi dos horas de jornada que antes nadie presupuestaba.
+   */
+  requiere_pesaje_hoy: boolean;
+  /** Por qué lo requiere, para que el agente lo pueda explicar en el motivo. */
+  pesaje_motivo: string | null;
+  /**
    * La máquina Smart Energy que vive en esta misma ubicación, si la hay.
    *
    * Las 10 Energy del parque comparten sitio con una de vending, una a una.
@@ -184,8 +205,27 @@ export async function construirEstado(): Promise<EstadoRuteo> {
       .in("estado", ["abierta", "en_revision"]),
     maquinasRows: supabase
       .from("maquinas")
-      .select("id, vaso_inventario_actual")
+      .select(
+        "id, vaso_inventario_actual, limpieza_profunda_pendiente, ultima_limpieza_profunda_at, requiere_pesaje",
+      )
       .eq("activo", true),
+    // ── Pesaje ───────────────────────────────────────────────────────────
+    // Durante el cierre mensual se pesan TODAS las máquinas, y eso alarga la
+    // jornada ~12 min por pesaje. Sin estas tres consultas el agente planea
+    // los días de cierre como si el pesaje fuera gratis.
+    cierreRows: supabase
+      .from("cierres_mensuales")
+      .select("id")
+      .in("estado", ["abierto", "en_proceso"])
+      .order("periodo_anio", { ascending: false })
+      .order("periodo_mes", { ascending: false })
+      .limit(1),
+    pesajesRows: supabase.from("pesajes_maquina").select("maquina_id, cierre_id"),
+    // Una máquina sin tolvas con producto no se pesa.
+    tolvasRows: supabase
+      .from("tolvas")
+      .select("maquina_id, producto_id")
+      .not("producto_id", "is", null),
     // Última visita del supervisor por máquina: el barrido de 5 semanas se
     // mide contra esto, no contra la visita de cualquiera.
     visitasSupervisor: supabase
@@ -215,6 +255,9 @@ export async function construirEstado(): Promise<EstadoRuteo> {
   const quejasRows = r.quejasRows.data;
   const incidenciasRows = r.incidenciasRows.data;
   const maquinasRows = r.maquinasRows.data;
+  const cierreRows = r.cierreRows.data;
+  const pesajesRows = r.pesajesRows.data;
+  const tolvasRows = r.tolvasRows.data;
   const visitasSupervisor = r.visitasSupervisor.data;
   const cargasAgua = r.cargasAgua.data;
   const ventasRows = r.ventasRows.data;
@@ -262,9 +305,66 @@ export async function construirEstado(): Promise<EstadoRuteo> {
     );
   }
 
+  // ── ¿Qué máquinas traen pesaje hoy? ────────────────────────────────────────
+  //
+  // La regla se replica de `src/app/campo/maquinas/[id]/page.tsx`, que es la
+  // que de verdad decide si al operador le sale el formulario. Si una cambia,
+  // la otra tiene que cambiar: el agente presupuestando un pesaje que la app
+  // no pide (o al revés) es peor que no presupuestarlo.
+  const cierreActivoId: string | null = (cierreRows ?? [])[0]?.id ?? null;
+
+  const tolvasConProducto = new Map<string, number>();
+  for (const t of tolvasRows ?? []) {
+    tolvasConProducto.set(
+      t.maquina_id,
+      (tolvasConProducto.get(t.maquina_id) ?? 0) + 1,
+    );
+  }
+
+  const pesadaAlgunaVez = new Set<string>();
+  const pesadaEnCierre = new Set<string>();
+  for (const p of pesajesRows ?? []) {
+    pesadaAlgunaVez.add(p.maquina_id);
+    if (cierreActivoId && p.cierre_id === cierreActivoId) {
+      pesadaEnCierre.add(p.maquina_id);
+    }
+  }
+
   const vasosPorMaquina = new Map<string, number>();
+  const limpiezaPorMaquina = new Map<
+    string,
+    { pendiente: boolean; dias: number | null }
+  >();
+  const pesajePorMaquina = new Map<string, { requiere: boolean; motivo: string | null }>();
   for (const m of maquinasRows ?? []) {
+    const conTolvas = (tolvasConProducto.get(m.id) ?? 0) > 0;
+    const primera = !pesadaAlgunaVez.has(m.id);
+    const porCierre = !!cierreActivoId && !pesadaEnCierre.has(m.id);
+    const siempre = !!m.requiere_pesaje;
+
+    const requiere = conTolvas && (primera || porCierre || siempre);
+    pesajePorMaquina.set(m.id, {
+      requiere,
+      motivo: !requiere
+        ? null
+        : primera
+          ? "nunca se ha pesado: inventario inicial"
+          : porCierre
+            ? "cierre mensual abierto y aún no se pesa"
+            : "la máquina pide pesaje en cada visita",
+    });
+
     vasosPorMaquina.set(m.id, Number(m.vaso_inventario_actual ?? 0));
+    limpiezaPorMaquina.set(m.id, {
+      pendiente: !!m.limpieza_profunda_pendiente,
+      dias:
+        m.ultima_limpieza_profunda_at == null
+          ? null
+          : Math.round(
+              (Date.now() - new Date(m.ultima_limpieza_profunda_at).getTime()) /
+                86_400_000,
+            ),
+    });
   }
 
   // La consulta viene ordenada por fecha descendente: la primera de cada
@@ -319,6 +419,8 @@ export async function construirEstado(): Promise<EstadoRuteo> {
         : null;
       const agua = aguaPorMaquina.get(m.maquina_id);
       const quejas = quejasPorMaquina.get(m.maquina_id);
+      const limp = limpiezaPorMaquina.get(m.maquina_id);
+      const pes = pesajePorMaquina.get(m.maquina_id);
       return {
         id: m.maquina_id,
         serie: m.serie,
@@ -350,6 +452,11 @@ export async function construirEstado(): Promise<EstadoRuteo> {
         incidencias_abiertas: incidenciasPorMaquina.get(m.maquina_id) ?? 0,
         quejas_abiertas: quejas?.abiertas ?? 0,
         quejas_tecnicas_30d: quejas?.tecnicas ?? 0,
+        limpieza_profunda_pendiente: limp?.pendiente ?? false,
+        dias_sin_limpieza_profunda: limp?.dias ?? null,
+        limpieza_profunda_vencida: (limp?.dias ?? Infinity) > 30,
+        requiere_pesaje_hoy: pes?.requiere ?? false,
+        pesaje_motivo: pes?.motivo ?? null,
         servicio_en_sitio: srv
           ? {
               id: srv.maquina_id,

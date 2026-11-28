@@ -9,7 +9,13 @@ import { construirMensajeUsuario, construirSystemPrompt } from "./prompt";
 export type RespuestaAgente = {
   asignaciones: {
     operador_id: string;
-    paradas: { maquina_id: string; prioridad: number; motivo: string }[];
+    paradas: {
+      maquina_id: string;
+      prioridad: number;
+      motivo: string;
+      /** Esta parada además lleva limpieza profunda. Máximo una por ruta. */
+      limpieza_profunda?: boolean;
+    }[];
   }[];
   escalamientos: { maquina_id: string; motivo: string }[];
   sin_atender: { maquina_id: string; motivo: string }[];
@@ -77,22 +83,43 @@ function validarRespuesta(
       }
       return true;
     })
-    .map((a) => ({
-      operador_id: a.operador_id,
-      paradas: (Array.isArray(a.paradas) ? a.paradas : []).filter((p) => {
-        if (!idsMaquina.has(p?.maquina_id)) {
-          descartes.push(`Máquina inexistente: ${p?.maquina_id}`);
-          return false;
-        }
-        // Una máquina en dos rutas el mismo día es surtido duplicado.
-        if (yaAsignadas.has(p.maquina_id)) {
-          descartes.push(`Máquina repetida en dos rutas: ${p.maquina_id}`);
-          return false;
-        }
-        yaAsignadas.add(p.maquina_id);
-        return true;
-      }),
-    }));
+    .map((a) => {
+      // Una limpieza profunda por operador y por jornada. Son ~45 min encima
+      // de la parada normal: dos en un día se comen la ruta. Si el modelo
+      // manda varias, se queda la de mayor prioridad y las demás se degradan
+      // a parada normal, no se tiran.
+      let yaLlevaLimpieza = false;
+
+      const paradas = (Array.isArray(a.paradas) ? a.paradas : [])
+        .filter((p) => {
+          if (!idsMaquina.has(p?.maquina_id)) {
+            descartes.push(`Máquina inexistente: ${p?.maquina_id}`);
+            return false;
+          }
+          // Una máquina en dos rutas el mismo día es surtido duplicado.
+          if (yaAsignadas.has(p.maquina_id)) {
+            descartes.push(`Máquina repetida en dos rutas: ${p.maquina_id}`);
+            return false;
+          }
+          yaAsignadas.add(p.maquina_id);
+          return true;
+        })
+        .slice()
+        .sort((x, y) => x.prioridad - y.prioridad)
+        .map((p) => {
+          if (!p.limpieza_profunda) return { ...p, limpieza_profunda: false };
+          if (yaLlevaLimpieza) {
+            descartes.push(
+              `Segunda limpieza profunda en la misma ruta (${p.maquina_id}): se deja como parada normal.`,
+            );
+            return { ...p, limpieza_profunda: false };
+          }
+          yaLlevaLimpieza = true;
+          return { ...p, limpieza_profunda: true };
+        });
+
+      return { operador_id: a.operador_id, paradas };
+    });
 
   const limpiarLista = (lista: unknown): { maquina_id: string; motivo: string }[] =>
     (Array.isArray(lista) ? lista : [])
