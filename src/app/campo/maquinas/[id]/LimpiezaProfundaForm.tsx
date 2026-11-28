@@ -23,12 +23,39 @@ type Respuesta = {
   estado: Estado | null;
   descripcion: string;
   foto: File | null;
+  /**
+   * Cuándo se tomó la foto, leído del archivo ORIGINAL.
+   *
+   * Tiene que capturarse antes de comprimir: `compressImage` re-codifica en un
+   * canvas —lo que borra el EXIF— y escribe `lastModified: Date.now()` en el
+   * archivo resultante. Después de comprimir ya no hay forma de saberlo.
+   */
+  fotoTomadaAt: number | null;
   valor: string;
 };
 
 type Etapa = "idle" | "subiendo" | "guardando" | "error";
 
-const VACIA: Respuesta = { estado: null, descripcion: "", foto: null, valor: "" };
+const VACIA: Respuesta = {
+  estado: null,
+  descripcion: "",
+  foto: null,
+  fotoTomadaAt: null,
+  valor: "",
+};
+
+/**
+ * Qué tan vieja puede ser una foto para seguir contando como evidencia.
+ *
+ * Se compara contra el reloj del mismo teléfono que tomó la foto, así que no
+ * hay problema de desfase con el servidor. Dos horas es holgado a propósito:
+ * una visita con limpieza dura ~85 minutos, y el abuso que esto ataca no es
+ * la foto de hace una hora sino la de la semana pasada.
+ *
+ * Nada de esto vuelve imposible hacer trampa: desde el servidor no se puede
+ * distinguir una foto de cámara de una del carrete. Mata el reuso, no más.
+ */
+const MAX_ANTIGUEDAD_MIN = 120;
 
 export default function LimpiezaProfundaForm({
   checkInId,
@@ -74,6 +101,47 @@ export default function LimpiezaProfundaForm({
       ...prev,
       [itemId]: { ...(prev[itemId] ?? VACIA), ...patch },
     }));
+  }
+
+  /**
+   * Acepta la foto solo si es de hace un rato. Lee la fecha del archivo tal
+   * como llega del selector, ANTES de comprimir, porque la compresión la
+   * sobrescribe.
+   *
+   * Si el navegador no reporta fecha (`lastModified` ausente o en 0) se acepta
+   * y se registra como desconocida: bloquear por falta de metadato dejaría sin
+   * trabajar al operador honesto con un teléfono raro.
+   */
+  async function tomarFoto(it: LimpiezaItemUI, f: File | null) {
+    if (!f) {
+      setResp(it.id, { foto: null, fotoTomadaAt: null });
+      return;
+    }
+
+    const tomadaAt = f.lastModified > 0 ? f.lastModified : null;
+
+    if (tomadaAt !== null) {
+      const antiguedadMin = (Date.now() - tomadaAt) / 60_000;
+      if (antiguedadMin > MAX_ANTIGUEDAD_MIN) {
+        const horas = Math.round(antiguedadMin / 60);
+        setError(
+          `Esa foto es de hace ${horas > 48 ? `${Math.round(horas / 24)} días` : `${horas} horas`}. ` +
+            "La evidencia de limpieza tiene que tomarse en el momento: vuelve a tomarla con la cámara.",
+        );
+        setEtapa("error");
+        setResp(it.id, { foto: null, fotoTomadaAt: null });
+        return;
+      }
+    }
+
+    setError(null);
+    if (etapa === "error") setEtapa("idle");
+
+    try {
+      setResp(it.id, { foto: await compressImage(f), fotoTomadaAt: tomadaAt });
+    } catch {
+      setResp(it.id, { foto: f, fotoTomadaAt: tomadaAt });
+    }
   }
 
   /**
@@ -140,6 +208,7 @@ export default function LimpiezaProfundaForm({
         descripcion: string | null;
         foto_url: string | null;
         valor: string | null;
+        foto_tomada_at: string | null;
       }[] = [];
 
       let n = 0;
@@ -169,6 +238,10 @@ export default function LimpiezaProfundaForm({
           descripcion: r.descripcion.trim() || null,
           foto_url: fotoUrl,
           valor: r.valor.trim() || null,
+          foto_tomada_at:
+            r.fotoTomadaAt === null
+              ? null
+              : new Date(r.fotoTomadaAt).toISOString(),
         });
       }
 
@@ -255,27 +328,22 @@ export default function LimpiezaProfundaForm({
                     type="file"
                     accept="image/*"
                     capture="environment"
-                    onChange={async (e) => {
-                      const f = e.target.files?.[0] ?? null;
-                      if (!f) {
-                        setResp(it.id, { foto: null });
-                        return;
-                      }
-                      try {
-                        setResp(it.id, { foto: await compressImage(f) });
-                      } catch {
-                        setResp(it.id, { foto: f });
-                      }
-                    }}
+                    onChange={(e) => tomarFoto(it, e.target.files?.[0] ?? null)}
                     className="mt-1.5 block w-full text-xs text-zinc-700"
                   />
                   {r?.foto ? (
                     <p className="mt-1 text-[11px] font-medium text-green-700">
                       ✓ Foto lista
+                      {r.fotoTomadaAt === null && (
+                        <span className="font-normal text-zinc-500">
+                          {" "}
+                          · sin fecha del archivo
+                        </span>
+                      )}
                     </p>
                   ) : (
                     <p className="mt-1 text-[11px] text-amber-700">
-                      Sin foto no cuenta como hecha
+                      Tómala en el momento. Sin foto no cuenta como hecha.
                     </p>
                   )}
                 </div>

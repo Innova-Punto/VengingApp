@@ -525,6 +525,11 @@ export async function registrarLimpiezaProfunda(input: {
     /** Ruta ya subida desde el cliente (`bucket/path.ext`). */
     foto_url: string | null;
     valor: string | null;
+    /**
+     * Cuándo se tomó la foto, leído del archivo original antes de comprimir.
+     * Null = el navegador no reportó fecha, no que la foto sea vieja.
+     */
+    foto_tomada_at: string | null;
   }[];
   observaciones: string | null;
 }): Promise<ActionResult> {

@@ -2348,6 +2348,7 @@ export type Database = {
           created_at: string
           descripcion: string | null
           estado: string | null
+          foto_tomada_at: string | null
           foto_url: string | null
           id: string
           item_id: string
@@ -2358,6 +2359,7 @@ export type Database = {
           created_at?: string
           descripcion?: string | null
           estado?: string | null
+          foto_tomada_at?: string | null
           foto_url?: string | null
           id?: string
           item_id: string
@@ -2368,6 +2370,7 @@ export type Database = {
           created_at?: string
           descripcion?: string | null
           estado?: string | null
+          foto_tomada_at?: string | null
           foto_url?: string | null
           id?: string
           item_id?: string
