@@ -67,6 +67,11 @@ const NAV_GROUPS: GroupDef[] = [
       { label: "Surtidos", href: "/planeacion/surtidos" },
       { label: "Sustituciones", href: "/planeacion/sustituciones" },
       {
+        label: "🧽 Limpieza profunda",
+        href: "/planeacion/limpieza-profunda",
+        roles: ["admin", "direccion", "planeador"],
+      },
+      {
         label: "Campañas de temporada",
         href: "/planeacion/campanas",
         roles: ["admin", "direccion", "planeador"],

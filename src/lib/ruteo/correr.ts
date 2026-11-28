@@ -130,6 +130,10 @@ export async function correrPropuesta(opts: {
         // se calcula con los kilómetros reales de la ruta ya ordenada.
         minutosPorParada:
           persona.minutos_en_sitio + (params.ruteo_min_fijos_parada ?? 14),
+        // Lo que cuesta desarmar batidores, tolvas y compresor, encima de la
+        // parada normal. Estimado inicial; se recalibra con las primeras
+        // limpiezas reales, igual que se hizo con los 24 min en sitio.
+        minutosLimpieza: params.ruteo_min_limpieza_profunda ?? 45,
         velocidadKmh: velocidad,
         maxParadas: estado!.contexto.es_sabado
           ? persona.max_paradas_sabado

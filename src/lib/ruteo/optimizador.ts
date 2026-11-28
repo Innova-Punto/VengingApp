@@ -15,6 +15,12 @@ export type ParadaPropuesta = {
   maquina_id: string;
   prioridad: number;
   motivo: string;
+  /**
+   * Esta parada además lleva limpieza profunda: desarmar batidores, tolvas y
+   * compresor. Cuesta `minutosLimpieza` encima de la parada normal y va como
+   * máximo una por ruta — el tope lo aplica `agente.ts`, aquí solo se paga.
+   */
+  limpieza_profunda?: boolean;
 };
 
 export type ParadaOrdenada = ParadaPropuesta & {
@@ -27,6 +33,7 @@ export type ParadaOrdenada = ParadaPropuesta & {
    * operador en campo.
    */
   servicio?: { id: string; alias: string | null };
+  limpieza_profunda: boolean;
 };
 
 export type RutaValidada = {
@@ -128,6 +135,8 @@ export type ParametrosJornada = {
   velocidadKmh: number;
   maxParadas: number;
   regresaAResguardo: boolean;
+  /** Lo que cuesta la limpieza profunda encima de la parada normal. */
+  minutosLimpieza: number;
 };
 
 /**
@@ -177,6 +186,7 @@ export function ordenarYValidar(
         maquina_id: p.maquina_id,
         prioridad: p.prioridad,
         motivo: p.motivo,
+        limpieza_profunda: !!p.limpieza_profunda,
         orden: i + 1,
         km_desde_anterior: Math.round(d * 10) / 10,
       };
@@ -187,15 +197,38 @@ export function ordenarYValidar(
     // decisión de dirección: su checklist es corto y cabe dentro de lo que ya
     // se presupuesta por parada. Si algún día se alarga, el lugar de tocarlo
     // es éste.
+    const minLimpieza =
+      conOrden.filter((p) => p.limpieza_profunda).length * params.minutosLimpieza;
+
     const horas =
       params.minutosCarga / 60 +
       (km / params.velocidadKmh) +
-      (conOrden.length * params.minutosPorParada) / 60;
+      (conOrden.length * params.minutosPorParada) / 60 +
+      minLimpieza / 60;
 
     return { conOrden, km, horas };
   };
 
   let resultado = calcular(trabajo);
+
+  // Si no cabe, lo primero que cae es la limpieza profunda, no una máquina.
+  // Visitar la máquina y saltarse el desarmado deja una máquina surtida; cortar
+  // la parada deja una máquina sin tocar. Entre las dos, la segunda es peor.
+  if (
+    resultado.horas > params.horasJornada &&
+    trabajo.some((p) => p.limpieza_profunda)
+  ) {
+    const conLimpieza = trabajo.find((p) => p.limpieza_profunda)!;
+    trabajo = trabajo.map((p) =>
+      p.limpieza_profunda ? { ...p, limpieza_profunda: false } : p,
+    );
+    const sinLimpieza = calcular(trabajo);
+    recortadas.push({
+      maquina_id: conLimpieza.maquina_id,
+      motivo: `Se quitó la limpieza profunda (${params.minutosLimpieza} min) para que la ruta cupiera en la jornada. La máquina sí se visita.`,
+    });
+    resultado = sinLimpieza;
+  }
 
   // Si no cabe en la jornada, cae la de menor prioridad y se recalcula. El
   // orden óptimo cambia al quitar una parada, así que no basta con restar.

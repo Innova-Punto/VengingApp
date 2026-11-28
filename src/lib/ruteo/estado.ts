@@ -45,6 +45,18 @@ export type MaquinaEstado = {
   quejas_abiertas: number;
   quejas_tecnicas_30d: number;
   /**
+   * Limpieza profunda: desarmar batidores, tolvas y compresor. Es trabajo
+   * adicional que cuesta ~45 min encima de la parada normal, así que el agente
+   * solo puede colgarle una a cada operador por jornada.
+   *
+   * `pendiente` la prende planeación a mano. `vencida` es la regla de
+   * negocio: ninguna máquina debe pasar de 30 días sin limpieza.
+   */
+  limpieza_profunda_pendiente: boolean;
+  /** Días desde la última limpieza completada. null = nunca se le ha hecho. */
+  dias_sin_limpieza_profunda: number | null;
+  limpieza_profunda_vencida: boolean;
+  /**
    * La máquina Smart Energy que vive en esta misma ubicación, si la hay.
    *
    * Las 10 Energy del parque comparten sitio con una de vending, una a una.
@@ -184,7 +196,9 @@ export async function construirEstado(): Promise<EstadoRuteo> {
       .in("estado", ["abierta", "en_revision"]),
     maquinasRows: supabase
       .from("maquinas")
-      .select("id, vaso_inventario_actual")
+      .select(
+        "id, vaso_inventario_actual, limpieza_profunda_pendiente, ultima_limpieza_profunda_at",
+      )
       .eq("activo", true),
     // Última visita del supervisor por máquina: el barrido de 5 semanas se
     // mide contra esto, no contra la visita de cualquiera.
@@ -263,8 +277,22 @@ export async function construirEstado(): Promise<EstadoRuteo> {
   }
 
   const vasosPorMaquina = new Map<string, number>();
+  const limpiezaPorMaquina = new Map<
+    string,
+    { pendiente: boolean; dias: number | null }
+  >();
   for (const m of maquinasRows ?? []) {
     vasosPorMaquina.set(m.id, Number(m.vaso_inventario_actual ?? 0));
+    limpiezaPorMaquina.set(m.id, {
+      pendiente: !!m.limpieza_profunda_pendiente,
+      dias:
+        m.ultima_limpieza_profunda_at == null
+          ? null
+          : Math.round(
+              (Date.now() - new Date(m.ultima_limpieza_profunda_at).getTime()) /
+                86_400_000,
+            ),
+    });
   }
 
   // La consulta viene ordenada por fecha descendente: la primera de cada
@@ -319,6 +347,7 @@ export async function construirEstado(): Promise<EstadoRuteo> {
         : null;
       const agua = aguaPorMaquina.get(m.maquina_id);
       const quejas = quejasPorMaquina.get(m.maquina_id);
+      const limp = limpiezaPorMaquina.get(m.maquina_id);
       return {
         id: m.maquina_id,
         serie: m.serie,
@@ -350,6 +379,9 @@ export async function construirEstado(): Promise<EstadoRuteo> {
         incidencias_abiertas: incidenciasPorMaquina.get(m.maquina_id) ?? 0,
         quejas_abiertas: quejas?.abiertas ?? 0,
         quejas_tecnicas_30d: quejas?.tecnicas ?? 0,
+        limpieza_profunda_pendiente: limp?.pendiente ?? false,
+        dias_sin_limpieza_profunda: limp?.dias ?? null,
+        limpieza_profunda_vencida: (limp?.dias ?? Infinity) > 30,
         servicio_en_sitio: srv
           ? {
               id: srv.maquina_id,

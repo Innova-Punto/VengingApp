@@ -507,6 +507,89 @@ export async function registrarServicio(input: {
 }
 
 // ============================================================================
+// Limpieza profunda
+// ============================================================================
+//
+// Trabajo adicional dentro de una visita normal. No cierra el check-in: la
+// visita sigue su curso con el agua, el pesaje y el llenado.
+
+export async function registrarLimpiezaProfunda(input: {
+  checkInId: string;
+  asignacionId: string;
+  maquinaId: string;
+  plantillaId: string;
+  respuestas: {
+    item_id: string;
+    estado: string | null;
+    descripcion: string | null;
+    /** Ruta ya subida desde el cliente (`bucket/path.ext`). */
+    foto_url: string | null;
+    valor: string | null;
+  }[];
+  observaciones: string | null;
+}): Promise<ActionResult> {
+  await requireRole("operador", "admin", "direccion");
+
+  if (!input.checkInId) return { ok: false, message: "Falta check-in." };
+  if (!input.plantillaId) {
+    return { ok: false, message: "Falta la plantilla de limpieza." };
+  }
+  if (!Array.isArray(input.respuestas) || input.respuestas.length === 0) {
+    return { ok: false, message: "La limpieza no trae ningún punto." };
+  }
+
+  const supabase = createClient() as AnyClient;
+
+  const { error } = await supabase.rpc("op_registrar_limpieza_profunda", {
+    p_check_in_id: input.checkInId,
+    p_plantilla_id: input.plantillaId,
+    p_respuestas: input.respuestas,
+    p_observaciones: input.observaciones,
+    p_diferida: false,
+    p_motivo_diferida: null,
+  });
+
+  if (error) return { ok: false, message: error.message };
+
+  revalidatePath(`/campo/maquinas/${input.maquinaId}`);
+  revalidatePath(`/campo/jornada/${input.asignacionId}`);
+  revalidatePath("/planeacion/limpieza-profunda");
+  return { ok: true, message: "Limpieza profunda registrada." };
+}
+
+export async function diferirLimpiezaProfunda(input: {
+  checkInId: string;
+  asignacionId: string;
+  maquinaId: string;
+  plantillaId: string;
+  motivo: string;
+}): Promise<ActionResult> {
+  await requireRole("operador", "admin", "direccion");
+
+  if (!input.motivo.trim()) {
+    return { ok: false, message: "Escribe por qué no pudiste hacerla." };
+  }
+
+  const supabase = createClient() as AnyClient;
+
+  const { error } = await supabase.rpc("op_registrar_limpieza_profunda", {
+    p_check_in_id: input.checkInId,
+    p_plantilla_id: input.plantillaId,
+    p_respuestas: [],
+    p_observaciones: null,
+    p_diferida: true,
+    p_motivo_diferida: input.motivo.trim(),
+  });
+
+  if (error) return { ok: false, message: error.message };
+
+  revalidatePath(`/campo/maquinas/${input.maquinaId}`);
+  revalidatePath(`/campo/jornada/${input.asignacionId}`);
+  revalidatePath("/planeacion/limpieza-profunda");
+  return { ok: true, message: "Limpieza diferida. La máquina sigue pendiente." };
+}
+
+// ============================================================================
 // Pesaje de tolvas en máquina (requiere cierre mensual abierto)
 // ============================================================================
 
