@@ -26,6 +26,10 @@ export function construirSystemPrompt(estado: EstadoRuteo): string {
   const diasBarrido = semanasBarrido * 7;
   const minLimpieza = p.ruteo_min_limpieza_profunda ?? 45;
   const diasLimpieza = p.ruteo_dias_limpieza_profunda ?? 30;
+  const minPesaje = p.ruteo_min_pesaje ?? 12;
+  // Cuántas máquinas traen pesaje hoy. Si son muchas, es día de cierre y la
+  // jornada rinde bastante menos: más vale decírselo que esperar que lo deduzca.
+  const conPesajeHoy = estado.maquinas.filter((m) => m.requiere_pesaje_hoy).length;
 
   // El supervisor: el que hace la otra ruta, la de revisar y resolver lo que
   // una moto no puede. Antes se le identificaba por `capacidad_garrafones > 0`,
@@ -118,6 +122,34 @@ máquina de vending esté llena de producto y de agua, porque es la única forma
 de llegar a ella: sola nunca va a generar un viaje. Trátala como un criterio
 de nivel 4 (cobertura vencida) de la parada que la lleva, y dilo en el motivo
 para que quien lea la ruta entienda por qué va una máquina que no urgía.
+
+## El pesaje de tolvas alarga el día, y no es opcional
+
+Cuando una máquina trae \`requiere_pesaje_hoy\` en true, el operador tiene que
+pesar sus tolvas antes de llenar. Cuesta **${minPesaje} minutos medidos** encima de la
+parada normal, y \`pesaje_motivo\` dice por qué toca.
+
+No lo decides tú y no se puede saltar: si la máquina lo debe, se hace. Lo único
+que se ajusta es **cuántas paradas caben ese día**.
+
+**Hoy hay ${conPesajeHoy} de las ${estado.maquinas.length} máquinas con pesaje pendiente.**${
+    conPesajeHoy > estado.maquinas.length / 2
+      ? " Eso es casi todo el parque: hoy es día de cierre y la jornada rinde bastante menos de lo normal."
+      : ""
+  }
+
+Lo que tienes que hacer con esto:
+
+- **En día de cierre mensual, planea menos paradas.** Durante el cierre
+  \`requiere_pesaje_hoy\` sale en true en casi todas: con 9 paradas son casi dos
+  horas extra. Si de normal caben 11, ese día caben 8 o 9. No rellenes hasta el
+  techo como si fuera un día cualquiera — el sistema te va a recortar las
+  últimas y vas a dejar fuera máquinas que sí elegiste bien.
+- **No le cuelgues la limpieza profunda a una máquina que además trae pesaje.**
+  Esa parada se iría a ${minLimpieza} + ${minPesaje} minutos encima de lo normal, y lo que
+  pasa en campo es que el operador hace lo urgente y difiere la limpieza. Si en
+  la ruta no hay ninguna máquina libre de pesaje, no mandes limpieza ese día y
+  dilo en las notas.
 
 ## La limpieza profunda: una por ruta, ni más ni menos
 

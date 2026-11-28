@@ -21,6 +21,12 @@ export type ParadaPropuesta = {
    * máximo una por ruta — el tope lo aplica `agente.ts`, aquí solo se paga.
    */
   limpieza_profunda?: boolean;
+  /**
+   * Esta parada además lleva pesaje de tolvas. No lo elige el modelo: es un
+   * hecho de la máquina que `correr.ts` cuelga desde el estado, igual que la
+   * Smart Energy del sitio.
+   */
+  requiere_pesaje?: boolean;
 };
 
 export type ParadaOrdenada = ParadaPropuesta & {
@@ -34,6 +40,7 @@ export type ParadaOrdenada = ParadaPropuesta & {
    */
   servicio?: { id: string; alias: string | null };
   limpieza_profunda: boolean;
+  requiere_pesaje: boolean;
 };
 
 export type RutaValidada = {
@@ -137,6 +144,8 @@ export type ParametrosJornada = {
   regresaAResguardo: boolean;
   /** Lo que cuesta la limpieza profunda encima de la parada normal. */
   minutosLimpieza: number;
+  /** Lo que cuesta pesar las tolvas encima de la parada normal. */
+  minutosPesaje: number;
 };
 
 /**
@@ -187,6 +196,7 @@ export function ordenarYValidar(
         prioridad: p.prioridad,
         motivo: p.motivo,
         limpieza_profunda: !!p.limpieza_profunda,
+        requiere_pesaje: !!p.requiere_pesaje,
         orden: i + 1,
         km_desde_anterior: Math.round(d * 10) / 10,
       };
@@ -200,11 +210,18 @@ export function ordenarYValidar(
     const minLimpieza =
       conOrden.filter((p) => p.limpieza_profunda).length * params.minutosLimpieza;
 
+    // El pesaje no es opcional ni negociable: si la máquina lo debe, se hace.
+    // Lo único que se puede ajustar es cuántas paradas caben ese día — que es
+    // justo lo que el agente no estaba haciendo en los días de cierre.
+    const minPesaje =
+      conOrden.filter((p) => p.requiere_pesaje).length * params.minutosPesaje;
+
     const horas =
       params.minutosCarga / 60 +
       (km / params.velocidadKmh) +
       (conOrden.length * params.minutosPorParada) / 60 +
-      minLimpieza / 60;
+      minLimpieza / 60 +
+      minPesaje / 60;
 
     return { conOrden, km, horas };
   };

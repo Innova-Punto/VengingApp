@@ -117,7 +117,17 @@ export async function correrPropuesta(opts: {
       const paradas = a.paradas
         .map((p) => {
           const m = porMaquina.get(p.maquina_id)!;
-          return { ...p, lat: m.lat, lng: m.lng };
+          // El pesaje se cuelga aquí y no desde la respuesta del modelo: es un
+          // hecho de la máquina (cierre abierto, catálogo o primera vez), no
+          // una decisión de ruteo. Dejárselo al modelo sería darle la
+          // oportunidad de olvidarlo justo en los días de cierre, que es
+          // cuando más caro sale.
+          return {
+            ...p,
+            lat: m.lat,
+            lng: m.lng,
+            requiere_pesaje: m.requiere_pesaje_hoy,
+          };
         })
         // Sin coordenadas no se puede ordenar por cercanía ni medir la ruta.
         .filter((p) => p.lat != null && p.lng != null);
@@ -134,6 +144,11 @@ export async function correrPropuesta(opts: {
         // parada normal. Estimado inicial; se recalibra con las primeras
         // limpiezas reales, igual que se hizo con los 24 min en sitio.
         minutosLimpieza: params.ruteo_min_limpieza_profunda ?? 45,
+        // Medido, no estimado: comparando días con 3+ pesajes contra días sin
+        // ninguno, con el mismo número de máquinas (8.7 contra 8.6), la
+        // jornada pasa de 375 a 454 minutos. Son 79 min repartidos en 6.8
+        // pesajes.
+        minutosPesaje: params.ruteo_min_pesaje ?? 12,
         velocidadKmh: velocidad,
         maxParadas: estado!.contexto.es_sabado
           ? persona.max_paradas_sabado
