@@ -167,10 +167,17 @@ $function$;
 
 -- Parámetros del agente. Viven en config_global para poder recalibrarlos sin
 -- tocar código, igual que se hizo con los minutos en sitio.
+-- Sin `on conflict`: `config_global.clave` no tiene constraint único, así que
+-- la cláusula truena con 42P10 y tira la migración entera.
 insert into config_global (clave, valor, tipo_dato, descripcion)
-values
-  ('ruteo_min_limpieza_profunda', '45', 'numero',
+select v.clave, v.valor, 'numero', v.descripcion
+from (values
+  ('ruteo_min_limpieza_profunda', '45',
    'Minutos que suma la limpieza profunda encima de la parada normal.'),
-  ('ruteo_dias_limpieza_profunda', '30', 'numero',
+  ('ruteo_dias_limpieza_profunda', '30',
    'Días máximos que una máquina puede pasar sin limpieza profunda.')
-on conflict (clave) do nothing;
+) as v(clave, valor, descripcion)
+where not exists (
+  select 1 from config_global c
+   where c.clave = v.clave and c.vigente_hasta is null
+);

@@ -146,6 +146,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "agua_maquina_eventos_check_in_id_fkey"
+            columns: ["check_in_id"]
+            isOneToOne: false
+            referencedRelation: "v_cliente_visitas"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "agua_maquina_eventos_created_by_fkey"
             columns: ["created_by"]
             isOneToOne: false
@@ -171,6 +178,20 @@ export type Database = {
             columns: ["maquina_id"]
             isOneToOne: false
             referencedRelation: "v_agua_maquina"
+            referencedColumns: ["maquina_id"]
+          },
+          {
+            foreignKeyName: "agua_maquina_eventos_maquina_id_fkey"
+            columns: ["maquina_id"]
+            isOneToOne: false
+            referencedRelation: "v_cliente_maquinas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agua_maquina_eventos_maquina_id_fkey"
+            columns: ["maquina_id"]
+            isOneToOne: false
+            referencedRelation: "v_limpieza_profunda_maquinas"
             referencedColumns: ["maquina_id"]
           },
           {
@@ -267,6 +288,20 @@ export type Database = {
             foreignKeyName: "alertas_maquina_id_fkey"
             columns: ["maquina_id"]
             isOneToOne: false
+            referencedRelation: "v_cliente_maquinas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "alertas_maquina_id_fkey"
+            columns: ["maquina_id"]
+            isOneToOne: false
+            referencedRelation: "v_limpieza_profunda_maquinas"
+            referencedColumns: ["maquina_id"]
+          },
+          {
+            foreignKeyName: "alertas_maquina_id_fkey"
+            columns: ["maquina_id"]
+            isOneToOne: false
             referencedRelation: "v_quejas_por_maquina"
             referencedColumns: ["maquina_id"]
           },
@@ -275,6 +310,13 @@ export type Database = {
             columns: ["tolva_id"]
             isOneToOne: false
             referencedRelation: "tolvas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "alertas_tolva_id_fkey"
+            columns: ["tolva_id"]
+            isOneToOne: false
+            referencedRelation: "v_cliente_tolvas"
             referencedColumns: ["id"]
           },
         ]
@@ -342,6 +384,20 @@ export type Database = {
             columns: ["maquina_id"]
             isOneToOne: false
             referencedRelation: "v_agua_maquina"
+            referencedColumns: ["maquina_id"]
+          },
+          {
+            foreignKeyName: "asignacion_maquinas_maquina_id_fkey"
+            columns: ["maquina_id"]
+            isOneToOne: false
+            referencedRelation: "v_cliente_maquinas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "asignacion_maquinas_maquina_id_fkey"
+            columns: ["maquina_id"]
+            isOneToOne: false
+            referencedRelation: "v_limpieza_profunda_maquinas"
             referencedColumns: ["maquina_id"]
           },
           {
@@ -544,6 +600,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "calibraciones_maquina_incidencia_origen_id_fkey"
+            columns: ["incidencia_origen_id"]
+            isOneToOne: false
+            referencedRelation: "v_cliente_incidencias"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "calibraciones_maquina_maquina_id_fkey"
             columns: ["maquina_id"]
             isOneToOne: false
@@ -555,6 +618,20 @@ export type Database = {
             columns: ["maquina_id"]
             isOneToOne: false
             referencedRelation: "v_agua_maquina"
+            referencedColumns: ["maquina_id"]
+          },
+          {
+            foreignKeyName: "calibraciones_maquina_maquina_id_fkey"
+            columns: ["maquina_id"]
+            isOneToOne: false
+            referencedRelation: "v_cliente_maquinas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "calibraciones_maquina_maquina_id_fkey"
+            columns: ["maquina_id"]
+            isOneToOne: false
+            referencedRelation: "v_limpieza_profunda_maquinas"
             referencedColumns: ["maquina_id"]
           },
           {
@@ -576,6 +653,48 @@ export type Database = {
             columns: ["tolva_id"]
             isOneToOne: false
             referencedRelation: "tolvas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "calibraciones_maquina_tolva_id_fkey"
+            columns: ["tolva_id"]
+            isOneToOne: false
+            referencedRelation: "v_cliente_tolvas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      campana_bebida_ingredientes: {
+        Row: {
+          campana_bebida_id: string
+          created_at: string
+          gramos_anteriores: number | null
+          gramos_nuevos: number | null
+          id: string
+          tolva_numero: number
+        }
+        Insert: {
+          campana_bebida_id: string
+          created_at?: string
+          gramos_anteriores?: number | null
+          gramos_nuevos?: number | null
+          id?: string
+          tolva_numero: number
+        }
+        Update: {
+          campana_bebida_id?: string
+          created_at?: string
+          gramos_anteriores?: number | null
+          gramos_nuevos?: number | null
+          id?: string
+          tolva_numero?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "campana_bebida_ingredientes_campana_bebida_id_fkey"
+            columns: ["campana_bebida_id"]
+            isOneToOne: false
+            referencedRelation: "campana_bebidas"
             referencedColumns: ["id"]
           },
         ]
@@ -870,6 +989,20 @@ export type Database = {
             foreignKeyName: "check_ins_maquina_id_fkey"
             columns: ["maquina_id"]
             isOneToOne: false
+            referencedRelation: "v_cliente_maquinas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "check_ins_maquina_id_fkey"
+            columns: ["maquina_id"]
+            isOneToOne: false
+            referencedRelation: "v_limpieza_profunda_maquinas"
+            referencedColumns: ["maquina_id"]
+          },
+          {
+            foreignKeyName: "check_ins_maquina_id_fkey"
+            columns: ["maquina_id"]
+            isOneToOne: false
             referencedRelation: "v_quejas_por_maquina"
             referencedColumns: ["maquina_id"]
           },
@@ -885,6 +1018,7 @@ export type Database = {
       checklist_items: {
         Row: {
           created_at: string
+          critico: boolean
           id: string
           nombre: string
           obligatorio: boolean
@@ -895,6 +1029,7 @@ export type Database = {
         }
         Insert: {
           created_at?: string
+          critico?: boolean
           id?: string
           nombre: string
           obligatorio?: boolean
@@ -905,6 +1040,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          critico?: boolean
           id?: string
           nombre?: string
           obligatorio?: boolean
@@ -930,6 +1066,7 @@ export type Database = {
           id: string
           nombre: string
           notas: string | null
+          tipo: string
           version: number
         }
         Insert: {
@@ -938,6 +1075,7 @@ export type Database = {
           id?: string
           nombre: string
           notas?: string | null
+          tipo?: string
           version?: number
         }
         Update: {
@@ -946,6 +1084,7 @@ export type Database = {
           id?: string
           nombre?: string
           notas?: string | null
+          tipo?: string
           version?: number
         }
         Relationships: []
@@ -1622,6 +1761,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "devoluciones_almacen_incidencia_id_fkey"
+            columns: ["incidencia_id"]
+            isOneToOne: false
+            referencedRelation: "v_cliente_incidencias"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "devoluciones_almacen_llenado_item_id_fkey"
             columns: ["llenado_item_id"]
             isOneToOne: true
@@ -1640,6 +1786,20 @@ export type Database = {
             columns: ["maquina_id"]
             isOneToOne: false
             referencedRelation: "v_agua_maquina"
+            referencedColumns: ["maquina_id"]
+          },
+          {
+            foreignKeyName: "devoluciones_almacen_maquina_id_fkey"
+            columns: ["maquina_id"]
+            isOneToOne: false
+            referencedRelation: "v_cliente_maquinas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "devoluciones_almacen_maquina_id_fkey"
+            columns: ["maquina_id"]
+            isOneToOne: false
+            referencedRelation: "v_limpieza_profunda_maquinas"
             referencedColumns: ["maquina_id"]
           },
           {
@@ -1886,6 +2046,20 @@ export type Database = {
             foreignKeyName: "errores_operativos_maquina_id_fkey"
             columns: ["maquina_id"]
             isOneToOne: false
+            referencedRelation: "v_cliente_maquinas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "errores_operativos_maquina_id_fkey"
+            columns: ["maquina_id"]
+            isOneToOne: false
+            referencedRelation: "v_limpieza_profunda_maquinas"
+            referencedColumns: ["maquina_id"]
+          },
+          {
+            foreignKeyName: "errores_operativos_maquina_id_fkey"
+            columns: ["maquina_id"]
+            isOneToOne: false
             referencedRelation: "v_quejas_por_maquina"
             referencedColumns: ["maquina_id"]
           },
@@ -2031,6 +2205,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "incidencias_check_in_id_fkey"
+            columns: ["check_in_id"]
+            isOneToOne: false
+            referencedRelation: "v_cliente_visitas"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "incidencias_encartuchado_afectado_id_fkey"
             columns: ["encartuchado_afectado_id"]
             isOneToOne: false
@@ -2049,6 +2230,20 @@ export type Database = {
             columns: ["maquina_id"]
             isOneToOne: false
             referencedRelation: "v_agua_maquina"
+            referencedColumns: ["maquina_id"]
+          },
+          {
+            foreignKeyName: "incidencias_maquina_id_fkey"
+            columns: ["maquina_id"]
+            isOneToOne: false
+            referencedRelation: "v_cliente_maquinas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "incidencias_maquina_id_fkey"
+            columns: ["maquina_id"]
+            isOneToOne: false
+            referencedRelation: "v_limpieza_profunda_maquinas"
             referencedColumns: ["maquina_id"]
           },
           {
@@ -2148,6 +2343,173 @@ export type Database = {
           },
         ]
       }
+      limpieza_respuestas: {
+        Row: {
+          created_at: string
+          descripcion: string | null
+          estado: string | null
+          foto_url: string | null
+          id: string
+          item_id: string
+          limpieza_id: string
+          valor: string | null
+        }
+        Insert: {
+          created_at?: string
+          descripcion?: string | null
+          estado?: string | null
+          foto_url?: string | null
+          id?: string
+          item_id: string
+          limpieza_id: string
+          valor?: string | null
+        }
+        Update: {
+          created_at?: string
+          descripcion?: string | null
+          estado?: string | null
+          foto_url?: string | null
+          id?: string
+          item_id?: string
+          limpieza_id?: string
+          valor?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "limpieza_respuestas_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "checklist_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "limpieza_respuestas_limpieza_id_fkey"
+            columns: ["limpieza_id"]
+            isOneToOne: false
+            referencedRelation: "limpiezas_profundas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      limpiezas_profundas: {
+        Row: {
+          asignacion_id: string
+          check_in_id: string
+          created_at: string
+          estado: string
+          fecha: string
+          folio: string | null
+          id: string
+          maquina_id: string
+          motivo_diferida: string | null
+          observaciones: string | null
+          operador_id: string
+          plantilla_id: string
+          updated_at: string
+        }
+        Insert: {
+          asignacion_id: string
+          check_in_id: string
+          created_at?: string
+          estado?: string
+          fecha?: string
+          folio?: string | null
+          id?: string
+          maquina_id: string
+          motivo_diferida?: string | null
+          observaciones?: string | null
+          operador_id: string
+          plantilla_id: string
+          updated_at?: string
+        }
+        Update: {
+          asignacion_id?: string
+          check_in_id?: string
+          created_at?: string
+          estado?: string
+          fecha?: string
+          folio?: string | null
+          id?: string
+          maquina_id?: string
+          motivo_diferida?: string | null
+          observaciones?: string | null
+          operador_id?: string
+          plantilla_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "limpiezas_profundas_asignacion_id_fkey"
+            columns: ["asignacion_id"]
+            isOneToOne: false
+            referencedRelation: "asignaciones_diarias"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "limpiezas_profundas_check_in_id_fkey"
+            columns: ["check_in_id"]
+            isOneToOne: false
+            referencedRelation: "check_ins"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "limpiezas_profundas_check_in_id_fkey"
+            columns: ["check_in_id"]
+            isOneToOne: false
+            referencedRelation: "v_cliente_visitas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "limpiezas_profundas_maquina_id_fkey"
+            columns: ["maquina_id"]
+            isOneToOne: false
+            referencedRelation: "maquinas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "limpiezas_profundas_maquina_id_fkey"
+            columns: ["maquina_id"]
+            isOneToOne: false
+            referencedRelation: "v_agua_maquina"
+            referencedColumns: ["maquina_id"]
+          },
+          {
+            foreignKeyName: "limpiezas_profundas_maquina_id_fkey"
+            columns: ["maquina_id"]
+            isOneToOne: false
+            referencedRelation: "v_cliente_maquinas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "limpiezas_profundas_maquina_id_fkey"
+            columns: ["maquina_id"]
+            isOneToOne: false
+            referencedRelation: "v_limpieza_profunda_maquinas"
+            referencedColumns: ["maquina_id"]
+          },
+          {
+            foreignKeyName: "limpiezas_profundas_maquina_id_fkey"
+            columns: ["maquina_id"]
+            isOneToOne: false
+            referencedRelation: "v_quejas_por_maquina"
+            referencedColumns: ["maquina_id"]
+          },
+          {
+            foreignKeyName: "limpiezas_profundas_operador_id_fkey"
+            columns: ["operador_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "limpiezas_profundas_plantilla_id_fkey"
+            columns: ["plantilla_id"]
+            isOneToOne: false
+            referencedRelation: "checklist_plantillas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       llenado_items: {
         Row: {
           cartuchos_cargados: number
@@ -2229,6 +2591,13 @@ export type Database = {
             referencedRelation: "tolvas"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "llenado_items_tolva_id_fkey"
+            columns: ["tolva_id"]
+            isOneToOne: false
+            referencedRelation: "v_cliente_tolvas"
+            referencedColumns: ["id"]
+          },
         ]
       }
       llenados: {
@@ -2277,6 +2646,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "llenados_check_in_id_fkey"
+            columns: ["check_in_id"]
+            isOneToOne: true
+            referencedRelation: "v_cliente_visitas"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "llenados_maquina_id_fkey"
             columns: ["maquina_id"]
             isOneToOne: false
@@ -2288,6 +2664,20 @@ export type Database = {
             columns: ["maquina_id"]
             isOneToOne: false
             referencedRelation: "v_agua_maquina"
+            referencedColumns: ["maquina_id"]
+          },
+          {
+            foreignKeyName: "llenados_maquina_id_fkey"
+            columns: ["maquina_id"]
+            isOneToOne: false
+            referencedRelation: "v_cliente_maquinas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "llenados_maquina_id_fkey"
+            columns: ["maquina_id"]
+            isOneToOne: false
+            referencedRelation: "v_limpieza_profunda_maquinas"
             referencedColumns: ["maquina_id"]
           },
           {
@@ -2386,6 +2776,20 @@ export type Database = {
             foreignKeyName: "lotes_maquina_origen_id_fkey"
             columns: ["maquina_origen_id"]
             isOneToOne: false
+            referencedRelation: "v_cliente_maquinas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lotes_maquina_origen_id_fkey"
+            columns: ["maquina_origen_id"]
+            isOneToOne: false
+            referencedRelation: "v_limpieza_profunda_maquinas"
+            referencedColumns: ["maquina_id"]
+          },
+          {
+            foreignKeyName: "lotes_maquina_origen_id_fkey"
+            columns: ["maquina_origen_id"]
+            isOneToOne: false
             referencedRelation: "v_quejas_por_maquina"
             referencedColumns: ["maquina_id"]
           },
@@ -2457,6 +2861,13 @@ export type Database = {
             referencedRelation: "tolvas"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "maquina_item_ingredientes_tolva_id_fkey"
+            columns: ["tolva_id"]
+            isOneToOne: false
+            referencedRelation: "v_cliente_tolvas"
+            referencedColumns: ["id"]
+          },
         ]
       }
       maquina_items: {
@@ -2506,6 +2917,20 @@ export type Database = {
             foreignKeyName: "maquina_items_maquina_id_fkey"
             columns: ["maquina_id"]
             isOneToOne: false
+            referencedRelation: "v_cliente_maquinas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "maquina_items_maquina_id_fkey"
+            columns: ["maquina_id"]
+            isOneToOne: false
+            referencedRelation: "v_limpieza_profunda_maquinas"
+            referencedColumns: ["maquina_id"]
+          },
+          {
+            foreignKeyName: "maquina_items_maquina_id_fkey"
+            columns: ["maquina_id"]
+            isOneToOne: false
             referencedRelation: "v_quejas_por_maquina"
             referencedColumns: ["maquina_id"]
           },
@@ -2522,6 +2947,7 @@ export type Database = {
           fecha_instalacion: string | null
           frecuencia_visita_dias: number
           id: string
+          limpieza_profunda_pendiente: boolean
           modelo: string | null
           nayax_machine_id: string | null
           nayax_serial: string | null
@@ -2534,6 +2960,7 @@ export type Database = {
           serie: string
           tipo: string
           ubicacion_id: string
+          ultima_limpieza_profunda_at: string | null
           ultima_visita_at: string | null
           updated_at: string
           vaso_capacidad_max: number
@@ -2550,6 +2977,7 @@ export type Database = {
           fecha_instalacion?: string | null
           frecuencia_visita_dias?: number
           id?: string
+          limpieza_profunda_pendiente?: boolean
           modelo?: string | null
           nayax_machine_id?: string | null
           nayax_serial?: string | null
@@ -2562,6 +2990,7 @@ export type Database = {
           serie: string
           tipo?: string
           ubicacion_id: string
+          ultima_limpieza_profunda_at?: string | null
           ultima_visita_at?: string | null
           updated_at?: string
           vaso_capacidad_max?: number
@@ -2578,6 +3007,7 @@ export type Database = {
           fecha_instalacion?: string | null
           frecuencia_visita_dias?: number
           id?: string
+          limpieza_profunda_pendiente?: boolean
           modelo?: string | null
           nayax_machine_id?: string | null
           nayax_serial?: string | null
@@ -2590,6 +3020,7 @@ export type Database = {
           serie?: string
           tipo?: string
           ubicacion_id?: string
+          ultima_limpieza_profunda_at?: string | null
           ultima_visita_at?: string | null
           updated_at?: string
           vaso_capacidad_max?: number
@@ -2744,6 +3175,20 @@ export type Database = {
             foreignKeyName: "movimientos_inventario_maquina_id_fkey"
             columns: ["maquina_id"]
             isOneToOne: false
+            referencedRelation: "v_cliente_maquinas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "movimientos_inventario_maquina_id_fkey"
+            columns: ["maquina_id"]
+            isOneToOne: false
+            referencedRelation: "v_limpieza_profunda_maquinas"
+            referencedColumns: ["maquina_id"]
+          },
+          {
+            foreignKeyName: "movimientos_inventario_maquina_id_fkey"
+            columns: ["maquina_id"]
+            isOneToOne: false
             referencedRelation: "v_quejas_por_maquina"
             referencedColumns: ["maquina_id"]
           },
@@ -2766,6 +3211,13 @@ export type Database = {
             columns: ["tolva_id"]
             isOneToOne: false
             referencedRelation: "tolvas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "movimientos_inventario_tolva_id_fkey"
+            columns: ["tolva_id"]
+            isOneToOne: false
+            referencedRelation: "v_cliente_tolvas"
             referencedColumns: ["id"]
           },
           {
@@ -3154,6 +3606,13 @@ export type Database = {
             referencedRelation: "tolvas"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "pesaje_tolva_items_tolva_id_fkey"
+            columns: ["tolva_id"]
+            isOneToOne: false
+            referencedRelation: "v_cliente_tolvas"
+            referencedColumns: ["id"]
+          },
         ]
       }
       pesajes_maquina: {
@@ -3211,6 +3670,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "pesajes_maquina_check_in_id_fkey"
+            columns: ["check_in_id"]
+            isOneToOne: false
+            referencedRelation: "v_cliente_visitas"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "pesajes_maquina_cierre_id_fkey"
             columns: ["cierre_id"]
             isOneToOne: false
@@ -3236,6 +3702,20 @@ export type Database = {
             columns: ["maquina_id"]
             isOneToOne: false
             referencedRelation: "v_agua_maquina"
+            referencedColumns: ["maquina_id"]
+          },
+          {
+            foreignKeyName: "pesajes_maquina_maquina_id_fkey"
+            columns: ["maquina_id"]
+            isOneToOne: false
+            referencedRelation: "v_cliente_maquinas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pesajes_maquina_maquina_id_fkey"
+            columns: ["maquina_id"]
+            isOneToOne: false
+            referencedRelation: "v_limpieza_profunda_maquinas"
             referencedColumns: ["maquina_id"]
           },
           {
@@ -3317,6 +3797,20 @@ export type Database = {
             columns: ["maquina_id"]
             isOneToOne: false
             referencedRelation: "v_agua_maquina"
+            referencedColumns: ["maquina_id"]
+          },
+          {
+            foreignKeyName: "planograma_historico_maquina_id_fkey"
+            columns: ["maquina_id"]
+            isOneToOne: false
+            referencedRelation: "v_cliente_maquinas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "planograma_historico_maquina_id_fkey"
+            columns: ["maquina_id"]
+            isOneToOne: false
+            referencedRelation: "v_limpieza_profunda_maquinas"
             referencedColumns: ["maquina_id"]
           },
           {
@@ -3810,6 +4304,13 @@ export type Database = {
             foreignKeyName: "queja_contactos_queja_id_fkey"
             columns: ["queja_id"]
             isOneToOne: false
+            referencedRelation: "v_cliente_quejas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "queja_contactos_queja_id_fkey"
+            columns: ["queja_id"]
+            isOneToOne: false
             referencedRelation: "v_quejas_sin_venta"
             referencedColumns: ["queja_id"]
           },
@@ -3926,6 +4427,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "quejas_incidencia_id_fkey"
+            columns: ["incidencia_id"]
+            isOneToOne: false
+            referencedRelation: "v_cliente_incidencias"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "quejas_maquina_id_fkey"
             columns: ["maquina_id"]
             isOneToOne: false
@@ -3937,6 +4445,20 @@ export type Database = {
             columns: ["maquina_id"]
             isOneToOne: false
             referencedRelation: "v_agua_maquina"
+            referencedColumns: ["maquina_id"]
+          },
+          {
+            foreignKeyName: "quejas_maquina_id_fkey"
+            columns: ["maquina_id"]
+            isOneToOne: false
+            referencedRelation: "v_cliente_maquinas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quejas_maquina_id_fkey"
+            columns: ["maquina_id"]
+            isOneToOne: false
+            referencedRelation: "v_limpieza_profunda_maquinas"
             referencedColumns: ["maquina_id"]
           },
           {
@@ -4305,6 +4827,20 @@ export type Database = {
             foreignKeyName: "ruta_maquinas_maquina_id_fkey"
             columns: ["maquina_id"]
             isOneToOne: true
+            referencedRelation: "v_cliente_maquinas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ruta_maquinas_maquina_id_fkey"
+            columns: ["maquina_id"]
+            isOneToOne: true
+            referencedRelation: "v_limpieza_profunda_maquinas"
+            referencedColumns: ["maquina_id"]
+          },
+          {
+            foreignKeyName: "ruta_maquinas_maquina_id_fkey"
+            columns: ["maquina_id"]
+            isOneToOne: true
             referencedRelation: "v_quejas_por_maquina"
             referencedColumns: ["maquina_id"]
           },
@@ -4404,6 +4940,13 @@ export type Database = {
             referencedRelation: "servicio_visitas"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "servicio_respuestas_visita_id_fkey"
+            columns: ["visita_id"]
+            isOneToOne: false
+            referencedRelation: "v_cliente_servicios"
+            referencedColumns: ["id"]
+          },
         ]
       }
       servicio_visitas: {
@@ -4473,6 +5016,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "servicio_visitas_check_in_id_fkey"
+            columns: ["check_in_id"]
+            isOneToOne: true
+            referencedRelation: "v_cliente_visitas"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "servicio_visitas_maquina_id_fkey"
             columns: ["maquina_id"]
             isOneToOne: false
@@ -4484,6 +5034,20 @@ export type Database = {
             columns: ["maquina_id"]
             isOneToOne: false
             referencedRelation: "v_agua_maquina"
+            referencedColumns: ["maquina_id"]
+          },
+          {
+            foreignKeyName: "servicio_visitas_maquina_id_fkey"
+            columns: ["maquina_id"]
+            isOneToOne: false
+            referencedRelation: "v_cliente_maquinas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "servicio_visitas_maquina_id_fkey"
+            columns: ["maquina_id"]
+            isOneToOne: false
+            referencedRelation: "v_limpieza_profunda_maquinas"
             referencedColumns: ["maquina_id"]
           },
           {
@@ -4579,6 +5143,20 @@ export type Database = {
             columns: ["maquina_id"]
             isOneToOne: false
             referencedRelation: "v_agua_maquina"
+            referencedColumns: ["maquina_id"]
+          },
+          {
+            foreignKeyName: "surtido_items_maquina_id_fkey"
+            columns: ["maquina_id"]
+            isOneToOne: false
+            referencedRelation: "v_cliente_maquinas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "surtido_items_maquina_id_fkey"
+            columns: ["maquina_id"]
+            isOneToOne: false
+            referencedRelation: "v_limpieza_profunda_maquinas"
             referencedColumns: ["maquina_id"]
           },
           {
@@ -4798,6 +5376,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "sustituciones_tolva_check_in_id_fkey"
+            columns: ["check_in_id"]
+            isOneToOne: false
+            referencedRelation: "v_cliente_visitas"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "sustituciones_tolva_creado_por_fkey"
             columns: ["creado_por"]
             isOneToOne: false
@@ -4830,6 +5415,20 @@ export type Database = {
             columns: ["maquina_id"]
             isOneToOne: false
             referencedRelation: "v_agua_maquina"
+            referencedColumns: ["maquina_id"]
+          },
+          {
+            foreignKeyName: "sustituciones_tolva_maquina_id_fkey"
+            columns: ["maquina_id"]
+            isOneToOne: false
+            referencedRelation: "v_cliente_maquinas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sustituciones_tolva_maquina_id_fkey"
+            columns: ["maquina_id"]
+            isOneToOne: false
+            referencedRelation: "v_limpieza_profunda_maquinas"
             referencedColumns: ["maquina_id"]
           },
           {
@@ -4879,6 +5478,13 @@ export type Database = {
             columns: ["tolva_id"]
             isOneToOne: false
             referencedRelation: "tolvas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sustituciones_tolva_tolva_id_fkey"
+            columns: ["tolva_id"]
+            isOneToOne: false
+            referencedRelation: "v_cliente_tolvas"
             referencedColumns: ["id"]
           },
         ]
@@ -4948,6 +5554,20 @@ export type Database = {
             columns: ["maquina_id"]
             isOneToOne: false
             referencedRelation: "v_agua_maquina"
+            referencedColumns: ["maquina_id"]
+          },
+          {
+            foreignKeyName: "tolvas_maquina_id_fkey"
+            columns: ["maquina_id"]
+            isOneToOne: false
+            referencedRelation: "v_cliente_maquinas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tolvas_maquina_id_fkey"
+            columns: ["maquina_id"]
+            isOneToOne: false
+            referencedRelation: "v_limpieza_profunda_maquinas"
             referencedColumns: ["maquina_id"]
           },
           {
@@ -5178,6 +5798,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "venta_ingredientes_tolva_id_fkey"
+            columns: ["tolva_id"]
+            isOneToOne: false
+            referencedRelation: "v_cliente_tolvas"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "venta_ingredientes_venta_id_fkey"
             columns: ["venta_id"]
             isOneToOne: false
@@ -5290,10 +5917,11 @@ export type Database = {
           precio_neto: number
           precio_sin_iva: number | null
           producto_id: string | null
+          producto_sin_identificar: boolean
           sync_log_id: string | null
           ticket_id_nayax: string | null
           tolva_id: string | null
-          utilidad_bruta: number
+          utilidad_bruta: number | null
         }
         Insert: {
           cargado_at?: string
@@ -5315,10 +5943,11 @@ export type Database = {
           precio_neto?: number
           precio_sin_iva?: number | null
           producto_id?: string | null
+          producto_sin_identificar?: boolean
           sync_log_id?: string | null
           ticket_id_nayax?: string | null
           tolva_id?: string | null
-          utilidad_bruta?: number
+          utilidad_bruta?: number | null
         }
         Update: {
           cargado_at?: string
@@ -5340,10 +5969,11 @@ export type Database = {
           precio_neto?: number
           precio_sin_iva?: number | null
           producto_id?: string | null
+          producto_sin_identificar?: boolean
           sync_log_id?: string | null
           ticket_id_nayax?: string | null
           tolva_id?: string | null
-          utilidad_bruta?: number
+          utilidad_bruta?: number | null
         }
         Relationships: [
           {
@@ -5385,6 +6015,20 @@ export type Database = {
             foreignKeyName: "ventas_maquina_maquina_id_fkey"
             columns: ["maquina_id"]
             isOneToOne: false
+            referencedRelation: "v_cliente_maquinas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ventas_maquina_maquina_id_fkey"
+            columns: ["maquina_id"]
+            isOneToOne: false
+            referencedRelation: "v_limpieza_profunda_maquinas"
+            referencedColumns: ["maquina_id"]
+          },
+          {
+            foreignKeyName: "ventas_maquina_maquina_id_fkey"
+            columns: ["maquina_id"]
+            isOneToOne: false
             referencedRelation: "v_quejas_por_maquina"
             referencedColumns: ["maquina_id"]
           },
@@ -5414,6 +6058,13 @@ export type Database = {
             columns: ["tolva_id"]
             isOneToOne: false
             referencedRelation: "tolvas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ventas_maquina_tolva_id_fkey"
+            columns: ["tolva_id"]
+            isOneToOne: false
+            referencedRelation: "v_cliente_tolvas"
             referencedColumns: ["id"]
           },
         ]
@@ -5457,6 +6108,53 @@ export type Database = {
         }
         Relationships: []
       }
+      v_calibracion_maquina: {
+        Row: {
+          desviacion_max_pct: number | null
+          dias_desde_pesaje: number | null
+          maquina_id: string | null
+          tolvas_con_alerta: number | null
+          tolvas_pesadas: number | null
+          ultimo_pesaje: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pesajes_maquina_maquina_id_fkey"
+            columns: ["maquina_id"]
+            isOneToOne: false
+            referencedRelation: "maquinas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pesajes_maquina_maquina_id_fkey"
+            columns: ["maquina_id"]
+            isOneToOne: false
+            referencedRelation: "v_agua_maquina"
+            referencedColumns: ["maquina_id"]
+          },
+          {
+            foreignKeyName: "pesajes_maquina_maquina_id_fkey"
+            columns: ["maquina_id"]
+            isOneToOne: false
+            referencedRelation: "v_cliente_maquinas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pesajes_maquina_maquina_id_fkey"
+            columns: ["maquina_id"]
+            isOneToOne: false
+            referencedRelation: "v_limpieza_profunda_maquinas"
+            referencedColumns: ["maquina_id"]
+          },
+          {
+            foreignKeyName: "pesajes_maquina_maquina_id_fkey"
+            columns: ["maquina_id"]
+            isOneToOne: false
+            referencedRelation: "v_quejas_por_maquina"
+            referencedColumns: ["maquina_id"]
+          },
+        ]
+      }
       v_capital_trabajo: {
         Row: {
           alm_cartuchos_gramos: number | null
@@ -5476,7 +6174,416 @@ export type Database = {
         }
         Relationships: []
       }
+      v_cliente_incidencias: {
+        Row: {
+          descripcion: string | null
+          estado: Database["public"]["Enums"]["incidencia_estado"] | null
+          fecha_apertura: string | null
+          fecha_cierre: string | null
+          folio: string | null
+          id: string | null
+          maquina: string | null
+          maquina_id: string | null
+          notas_resolucion: string | null
+          serie: string | null
+          severidad: Database["public"]["Enums"]["incidencia_severidad"] | null
+          tipo: Database["public"]["Enums"]["incidencia_tipo"] | null
+          ubicacion: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "incidencias_maquina_id_fkey"
+            columns: ["maquina_id"]
+            isOneToOne: false
+            referencedRelation: "maquinas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "incidencias_maquina_id_fkey"
+            columns: ["maquina_id"]
+            isOneToOne: false
+            referencedRelation: "v_agua_maquina"
+            referencedColumns: ["maquina_id"]
+          },
+          {
+            foreignKeyName: "incidencias_maquina_id_fkey"
+            columns: ["maquina_id"]
+            isOneToOne: false
+            referencedRelation: "v_cliente_maquinas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "incidencias_maquina_id_fkey"
+            columns: ["maquina_id"]
+            isOneToOne: false
+            referencedRelation: "v_limpieza_profunda_maquinas"
+            referencedColumns: ["maquina_id"]
+          },
+          {
+            foreignKeyName: "incidencias_maquina_id_fkey"
+            columns: ["maquina_id"]
+            isOneToOne: false
+            referencedRelation: "v_quejas_por_maquina"
+            referencedColumns: ["maquina_id"]
+          },
+        ]
+      }
+      v_cliente_maquinas: {
+        Row: {
+          alias: string | null
+          estado: Database["public"]["Enums"]["maquina_estado"] | null
+          fecha_instalacion: string | null
+          id: string | null
+          num_tolvas: number | null
+          requiere_agua: boolean | null
+          serie: string | null
+          tipo: string | null
+          ubicacion: string | null
+          ubicacion_direccion: string | null
+          ultima_venta_at: string | null
+          ultima_visita_at: string | null
+        }
+        Relationships: []
+      }
+      v_cliente_quejas: {
+        Row: {
+          descripcion: string | null
+          estado: Database["public"]["Enums"]["queja_estado"] | null
+          fecha_cierre: string | null
+          fecha_reporte: string | null
+          folio: string | null
+          id: string | null
+          maquina: string | null
+          maquina_id: string | null
+          procede: boolean | null
+          serie: string | null
+          tipo: Database["public"]["Enums"]["queja_tipo"] | null
+          ubicacion: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quejas_maquina_id_fkey"
+            columns: ["maquina_id"]
+            isOneToOne: false
+            referencedRelation: "maquinas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quejas_maquina_id_fkey"
+            columns: ["maquina_id"]
+            isOneToOne: false
+            referencedRelation: "v_agua_maquina"
+            referencedColumns: ["maquina_id"]
+          },
+          {
+            foreignKeyName: "quejas_maquina_id_fkey"
+            columns: ["maquina_id"]
+            isOneToOne: false
+            referencedRelation: "v_cliente_maquinas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quejas_maquina_id_fkey"
+            columns: ["maquina_id"]
+            isOneToOne: false
+            referencedRelation: "v_limpieza_profunda_maquinas"
+            referencedColumns: ["maquina_id"]
+          },
+          {
+            foreignKeyName: "quejas_maquina_id_fkey"
+            columns: ["maquina_id"]
+            isOneToOne: false
+            referencedRelation: "v_quejas_por_maquina"
+            referencedColumns: ["maquina_id"]
+          },
+        ]
+      }
+      v_cliente_servicios: {
+        Row: {
+          cantidad_repuesta: number | null
+          checklist_bien: number | null
+          checklist_mal: number | null
+          checklist_total: number | null
+          fecha: string | null
+          firma_motivo: string | null
+          firma_no_disponible: boolean | null
+          firmada: boolean | null
+          folio: string | null
+          id: string | null
+          inventario_sf: string | null
+          maquina: string | null
+          maquina_id: string | null
+          observaciones: string | null
+          operador: string | null
+          producto_repuesto: boolean | null
+          serie: string | null
+          ubicacion: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "servicio_visitas_maquina_id_fkey"
+            columns: ["maquina_id"]
+            isOneToOne: false
+            referencedRelation: "maquinas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "servicio_visitas_maquina_id_fkey"
+            columns: ["maquina_id"]
+            isOneToOne: false
+            referencedRelation: "v_agua_maquina"
+            referencedColumns: ["maquina_id"]
+          },
+          {
+            foreignKeyName: "servicio_visitas_maquina_id_fkey"
+            columns: ["maquina_id"]
+            isOneToOne: false
+            referencedRelation: "v_cliente_maquinas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "servicio_visitas_maquina_id_fkey"
+            columns: ["maquina_id"]
+            isOneToOne: false
+            referencedRelation: "v_limpieza_profunda_maquinas"
+            referencedColumns: ["maquina_id"]
+          },
+          {
+            foreignKeyName: "servicio_visitas_maquina_id_fkey"
+            columns: ["maquina_id"]
+            isOneToOne: false
+            referencedRelation: "v_quejas_por_maquina"
+            referencedColumns: ["maquina_id"]
+          },
+        ]
+      }
+      v_cliente_tolvas: {
+        Row: {
+          capacidad_g: number | null
+          gramaje_servicio: number | null
+          id: string | null
+          inventario_actual_g: number | null
+          maquina_id: string | null
+          numero: number | null
+          porcentaje_lleno: number | null
+          producto: string | null
+          sabor: string | null
+          ultimo_llenado_at: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tolvas_maquina_id_fkey"
+            columns: ["maquina_id"]
+            isOneToOne: false
+            referencedRelation: "maquinas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tolvas_maquina_id_fkey"
+            columns: ["maquina_id"]
+            isOneToOne: false
+            referencedRelation: "v_agua_maquina"
+            referencedColumns: ["maquina_id"]
+          },
+          {
+            foreignKeyName: "tolvas_maquina_id_fkey"
+            columns: ["maquina_id"]
+            isOneToOne: false
+            referencedRelation: "v_cliente_maquinas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tolvas_maquina_id_fkey"
+            columns: ["maquina_id"]
+            isOneToOne: false
+            referencedRelation: "v_limpieza_profunda_maquinas"
+            referencedColumns: ["maquina_id"]
+          },
+          {
+            foreignKeyName: "tolvas_maquina_id_fkey"
+            columns: ["maquina_id"]
+            isOneToOne: false
+            referencedRelation: "v_quejas_por_maquina"
+            referencedColumns: ["maquina_id"]
+          },
+        ]
+      }
+      v_cliente_ventas_dia: {
+        Row: {
+          dia: string | null
+          gramos: number | null
+          ingreso_bruto: number | null
+          ingreso_sin_iva: number | null
+          iva: number | null
+          maquina: string | null
+          maquina_id: string | null
+          serie: string | null
+          ubicacion: string | null
+          unidades: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ventas_maquina_maquina_id_fkey"
+            columns: ["maquina_id"]
+            isOneToOne: false
+            referencedRelation: "maquinas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ventas_maquina_maquina_id_fkey"
+            columns: ["maquina_id"]
+            isOneToOne: false
+            referencedRelation: "v_agua_maquina"
+            referencedColumns: ["maquina_id"]
+          },
+          {
+            foreignKeyName: "ventas_maquina_maquina_id_fkey"
+            columns: ["maquina_id"]
+            isOneToOne: false
+            referencedRelation: "v_cliente_maquinas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ventas_maquina_maquina_id_fkey"
+            columns: ["maquina_id"]
+            isOneToOne: false
+            referencedRelation: "v_limpieza_profunda_maquinas"
+            referencedColumns: ["maquina_id"]
+          },
+          {
+            foreignKeyName: "ventas_maquina_maquina_id_fkey"
+            columns: ["maquina_id"]
+            isOneToOne: false
+            referencedRelation: "v_quejas_por_maquina"
+            referencedColumns: ["maquina_id"]
+          },
+        ]
+      }
+      v_cliente_ventas_producto: {
+        Row: {
+          bebida: string | null
+          dia: string | null
+          ingreso_bruto: number | null
+          maquina: string | null
+          maquina_id: string | null
+          ubicacion: string | null
+          unidades: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ventas_maquina_maquina_id_fkey"
+            columns: ["maquina_id"]
+            isOneToOne: false
+            referencedRelation: "maquinas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ventas_maquina_maquina_id_fkey"
+            columns: ["maquina_id"]
+            isOneToOne: false
+            referencedRelation: "v_agua_maquina"
+            referencedColumns: ["maquina_id"]
+          },
+          {
+            foreignKeyName: "ventas_maquina_maquina_id_fkey"
+            columns: ["maquina_id"]
+            isOneToOne: false
+            referencedRelation: "v_cliente_maquinas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ventas_maquina_maquina_id_fkey"
+            columns: ["maquina_id"]
+            isOneToOne: false
+            referencedRelation: "v_limpieza_profunda_maquinas"
+            referencedColumns: ["maquina_id"]
+          },
+          {
+            foreignKeyName: "ventas_maquina_maquina_id_fkey"
+            columns: ["maquina_id"]
+            isOneToOne: false
+            referencedRelation: "v_quejas_por_maquina"
+            referencedColumns: ["maquina_id"]
+          },
+        ]
+      }
+      v_cliente_visitas: {
+        Row: {
+          checkout_maquina_limpia: boolean | null
+          checkout_nayax_ok: boolean | null
+          checkout_productos_ok: boolean | null
+          fecha_entrada: string | null
+          fecha_salida: string | null
+          hubo_llenado: boolean | null
+          id: string | null
+          maquina: string | null
+          maquina_id: string | null
+          operador: string | null
+          serie: string | null
+          tiempo_en_sitio_seg: number | null
+          ubicacion: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "check_ins_maquina_id_fkey"
+            columns: ["maquina_id"]
+            isOneToOne: false
+            referencedRelation: "maquinas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "check_ins_maquina_id_fkey"
+            columns: ["maquina_id"]
+            isOneToOne: false
+            referencedRelation: "v_agua_maquina"
+            referencedColumns: ["maquina_id"]
+          },
+          {
+            foreignKeyName: "check_ins_maquina_id_fkey"
+            columns: ["maquina_id"]
+            isOneToOne: false
+            referencedRelation: "v_cliente_maquinas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "check_ins_maquina_id_fkey"
+            columns: ["maquina_id"]
+            isOneToOne: false
+            referencedRelation: "v_limpieza_profunda_maquinas"
+            referencedColumns: ["maquina_id"]
+          },
+          {
+            foreignKeyName: "check_ins_maquina_id_fkey"
+            columns: ["maquina_id"]
+            isOneToOne: false
+            referencedRelation: "v_quejas_por_maquina"
+            referencedColumns: ["maquina_id"]
+          },
+        ]
+      }
       v_health_checks: {
+        Row: {
+          categoria: string | null
+          conteo: number | null
+          descripcion: string | null
+          id: string | null
+          severidad: string | null
+          titulo: string | null
+        }
+        Relationships: []
+      }
+      v_health_checks_integridad: {
+        Row: {
+          categoria: string | null
+          conteo: number | null
+          descripcion: string | null
+          id: string | null
+          severidad: string | null
+          titulo: string | null
+        }
+        Relationships: []
+      }
+      v_health_checks_operacion: {
         Row: {
           categoria: string | null
           conteo: number | null
@@ -5509,6 +6616,32 @@ export type Database = {
           unidades_disponibles: number | null
         }
         Relationships: []
+      }
+      v_limpieza_profunda_maquinas: {
+        Row: {
+          alias: string | null
+          cliente: string | null
+          dias_desde_limpieza: number | null
+          limpieza_profunda_pendiente: boolean | null
+          maquina_id: string | null
+          serie: string | null
+          tipo: string | null
+          ubicacion: string | null
+          ultima_limpieza_profunda_at: string | null
+          ultimo_folio: string | null
+          ultimo_operador: string | null
+          ultimo_operador_id: string | null
+          vencida: boolean | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "limpiezas_profundas_operador_id_fkey"
+            columns: ["ultimo_operador_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       v_quejas_por_maquina: {
         Row: {
@@ -5614,6 +6747,10 @@ export type Database = {
         Args: { p_anio: number; p_mes: number }
         Returns: string
       }
+      aceptar_propuesta_ruteo: {
+        Args: { p_propuesta_id: string }
+        Returns: number
+      }
       actualizar_pesaje_tolva_item: {
         Args: { p_gramos_medidos: number; p_item_id: string; p_notas?: string }
         Returns: undefined
@@ -5705,6 +6842,7 @@ export type Database = {
         Returns: undefined
       }
       cleanup_evidencias_viejas: { Args: never; Returns: number }
+      completar_surtido: { Args: { p_surtido_id: string }; Returns: Json }
       crear_asignacion_emergencia: {
         Args: { p_fecha: string; p_notas?: string; p_operador_id: string }
         Returns: string
@@ -5781,6 +6919,10 @@ export type Database = {
         }
         Returns: string
       }
+      op_confirmar_letrero: {
+        Args: { p_sustitucion_id: string }
+        Returns: undefined
+      }
       op_ejecutar_sustitucion: {
         Args: {
           p_check_in_id: string
@@ -5793,6 +6935,17 @@ export type Database = {
       }
       op_iniciar_jornada: {
         Args: { p_asignacion_id: string; p_lat?: number; p_lng?: number }
+        Returns: string
+      }
+      op_registrar_limpieza_profunda: {
+        Args: {
+          p_check_in_id: string
+          p_diferida?: boolean
+          p_motivo_diferida?: string
+          p_observaciones?: string
+          p_plantilla_id: string
+          p_respuestas?: Json
+        }
         Returns: string
       }
       op_registrar_llenado: {
@@ -5875,6 +7028,21 @@ export type Database = {
           p_nayax_item_code: string
           p_nayax_machine_id: string
           p_nayax_transaction_id: string
+          p_nombre_nayax?: string
+          p_precio_bruto: number
+          p_sync_log_id?: string
+          p_ticket_id?: string
+        }
+        Returns: string
+      }
+      procesar_venta_nayax_resuelta: {
+        Args: {
+          p_comision_pct?: number
+          p_fecha_transaccion: string
+          p_metodo_pago?: string
+          p_nayax_item_code: string
+          p_nayax_machine_id: string
+          p_nayax_transaction_id: string
           p_precio_bruto: number
           p_sync_log_id?: string
           p_ticket_id?: string
@@ -5950,6 +7118,7 @@ export type Database = {
           ultima_venta: string
         }[]
       }
+      ruteo_gasto_mes_usd: { Args: never; Returns: number }
       snapshot_inventario_desglosado: { Args: never; Returns: Json }
       snapshot_inventario_por_producto: {
         Args: never
@@ -6089,6 +7258,9 @@ export type Database = {
         | "otro"
         | "vaso_atorado"
         | "falta_de_agua"
+        | "falla_compresor"
+        | "falla_pantalla"
+        | "falla_dispositivo_cobro"
       maquina_estado: "operativa" | "mantenimiento" | "baja"
       mov_presentacion: "granel" | "cartucho" | "polvo_en_tolva" | "vaso"
       movimiento_tipo:
@@ -6357,6 +7529,9 @@ export const Constants = {
         "otro",
         "vaso_atorado",
         "falta_de_agua",
+        "falla_compresor",
+        "falla_pantalla",
+        "falla_dispositivo_cobro",
       ],
       maquina_estado: ["operativa", "mantenimiento", "baja"],
       mov_presentacion: ["granel", "cartucho", "polvo_en_tolva", "vaso"],
