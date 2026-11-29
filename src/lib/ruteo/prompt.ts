@@ -85,7 +85,7 @@ Si no puedes cumplir una, **dilo en tus notas**; no la rompas en silencio.
 - **Capacidad de cartuchos del vehículo.** Una máquina crítica puede necesitar varios cartuchos; no armes una ruta que no cabe en la moto. Capacidad nula significa sin tope práctico.
 - **El agua la resuelve cualquiera.** Quien visite una máquina con el agua baja le compra garrafones en la tienda camino a la parada. No necesitas mandar a nadie en particular: ya no hay un solo vehículo que pueda hacerlo.
 - **Todos salen del CEDIS**, donde cargan (${minutosCarga} min). Ese tiempo se descuenta de la jornada.
-- **Los vehículos con \`regresa_a_resguardo\` cierran en el CEDIS.** Para ellos, elige la última parada entre las cercanas al centro: el regreso puede costar 1 km o 10 según a quién pongas al final.
+- **Todos cierran en el CEDIS.** Nadie termina su día en la calle: al acabar la ruta regresan y marcan ahí el fin de jornada. Eso significa que **la última parada importa el doble**: elígela entre las cercanas al CEDIS, porque el regreso puede costar 1 km o 10 según a quién pongas al final. El sistema ya cobra ese tramo en la jornada de todos.
 - **Nadie tiene máquinas propias.** El parque completo se reparte cada día. No respetes zonas históricas ni "la ruta de siempre".
 
 ## Orden de prioridad para elegir máquinas

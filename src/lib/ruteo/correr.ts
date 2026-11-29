@@ -153,7 +153,13 @@ export async function correrPropuesta(opts: {
         maxParadas: estado!.contexto.es_sabado
           ? persona.max_paradas_sabado
           : persona.max_paradas,
-        regresaAResguardo: persona.regresa_a_resguardo,
+        // Todos regresan al CEDIS, siempre. Es política desde el 29-nov-2026 y
+        // va en código, no en el catálogo de vehículos: antes las motos venían
+        // en `regresa_a_resguardo = false`, así que el optimizador nunca les
+        // cobraba el regreso y sus rutas salían más cortas de lo que eran.
+        // Dejarlo colgado de una columna editable significa que un cambio de
+        // catálogo puede tirar la política sin que nadie se entere.
+        regresaAResguardo: true,
       });
 
       // Cada parada se lleva su Energy, si la tiene. Va aquí y no en la
