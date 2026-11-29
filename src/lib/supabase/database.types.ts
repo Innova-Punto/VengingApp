@@ -2282,11 +2282,16 @@ export type Database = {
           cancelada_at: string | null
           cancelada_por: string | null
           created_at: string
+          fin_motivo_lejos: string | null
+          hora_fin: string | null
           hora_inicio: string
           hora_ultima_actividad: string | null
           id: string
+          lat_fin: number | null
           lat_inicio: number | null
+          lng_fin: number | null
           lng_inicio: number | null
+          metros_cedis_fin: number | null
           motivo_cancelacion: string | null
           notas: string | null
           operador_id: string
@@ -2296,11 +2301,16 @@ export type Database = {
           cancelada_at?: string | null
           cancelada_por?: string | null
           created_at?: string
+          fin_motivo_lejos?: string | null
+          hora_fin?: string | null
           hora_inicio?: string
           hora_ultima_actividad?: string | null
           id?: string
+          lat_fin?: number | null
           lat_inicio?: number | null
+          lng_fin?: number | null
           lng_inicio?: number | null
+          metros_cedis_fin?: number | null
           motivo_cancelacion?: string | null
           notas?: string | null
           operador_id: string
@@ -2310,11 +2320,16 @@ export type Database = {
           cancelada_at?: string | null
           cancelada_por?: string | null
           created_at?: string
+          fin_motivo_lejos?: string | null
+          hora_fin?: string | null
           hora_inicio?: string
           hora_ultima_actividad?: string | null
           id?: string
+          lat_fin?: number | null
           lat_inicio?: number | null
+          lng_fin?: number | null
           lng_inicio?: number | null
+          metros_cedis_fin?: number | null
           motivo_cancelacion?: string | null
           notas?: string | null
           operador_id?: string
@@ -6620,6 +6635,34 @@ export type Database = {
         }
         Relationships: []
       }
+      v_jornada_real: {
+        Row: {
+          fecha: string | null
+          fin_motivo_lejos: string | null
+          hora_fin: string | null
+          hora_inicio: string | null
+          horas_entre_maquinas: number | null
+          horas_jornada: number | null
+          jornada_id: string | null
+          maquinas: number | null
+          metros_cedis_fin: number | null
+          min_cedis_a_primera: number | null
+          min_ultima_a_cedis: number | null
+          operador: string | null
+          operador_id: string | null
+          primer_checkin: string | null
+          ultimo_checkout: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "jornadas_operador_id_fkey"
+            columns: ["operador_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       v_limpieza_profunda_maquinas: {
         Row: {
           alias: string | null
@@ -6904,6 +6947,15 @@ export type Database = {
           p_notas?: string
         }
         Returns: undefined
+      }
+      op_cerrar_jornada: {
+        Args: {
+          p_asignacion_id: string
+          p_lat?: number
+          p_lng?: number
+          p_motivo_lejos?: string
+        }
+        Returns: string
       }
       op_cerrar_jornada_incompleta: {
         Args: { p_asignacion_id: string; p_motivo: string }

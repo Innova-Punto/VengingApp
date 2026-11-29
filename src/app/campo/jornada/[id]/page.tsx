@@ -7,6 +7,7 @@ import { fmtCDMX } from "@/lib/datetime";
 import { createClient } from "@/lib/supabase/server";
 
 import CerrarIncompletaButton from "./CerrarIncompletaButton";
+import FinJornadaForm from "./FinJornadaForm";
 import IniciarJornadaForm from "./IniciarJornadaForm";
 
 export default async function JornadaPage({
@@ -22,7 +23,7 @@ export default async function JornadaPage({
     .select(
       `id, fecha, estado, operador_id,
        ruta:rutas(nombre, color_hex),
-       jornada:jornadas(id, hora_inicio),
+       jornada:jornadas(id, hora_inicio, hora_fin, metros_cedis_fin),
        maquinas:asignacion_maquinas(
          orden,
          maquina:maquinas(
@@ -357,6 +358,38 @@ export default async function JornadaPage({
           );
         })}
       </div>
+
+      {/* El cierre del día. Va al final, después de la lista de máquinas, que
+          es el orden en que ocurre: se termina la ruta, se regresa y se marca. */}
+      {jornada && !jornada.hora_fin && esSuya && (
+        <div className="pt-3">
+          <FinJornadaForm
+            asignacionId={asig.id}
+            pendientes={
+              maquinasOrdenadas.filter((am) => {
+                const m = Array.isArray(am.maquina) ? am.maquina[0] : am.maquina;
+                return m ? !checkInPorMaquina.get(m.id)?.cerrado : false;
+              }).length
+            }
+          />
+        </div>
+      )}
+
+      {jornada?.hora_fin && (
+        <div className="rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-900">
+          🏁 Jornada cerrada a las{" "}
+          <strong>
+            {fmtCDMX(jornada.hora_fin, { hour: "2-digit", minute: "2-digit" })}
+          </strong>
+          {jornada.metros_cedis_fin !== null &&
+            jornada.metros_cedis_fin !== undefined && (
+              <span className="text-green-800">
+                {" "}
+                · {jornada.metros_cedis_fin} m del CEDIS
+              </span>
+            )}
+        </div>
+      )}
 
       {asig.estado === "en_jornada" && esSuya && (
         <div className="flex justify-center pt-3">
