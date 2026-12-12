@@ -40,15 +40,26 @@ export default async function RutasPage({
   // tabla: su trabajo es mostrar qué territorio cubre cada ruta activa y dónde
   // se encaraman. Una máquina que solo pertenece a rutas inactivas sale en
   // gris, que es la verdad operativa: hoy no la cubre nadie.
-  const [{ data: maquinasRaw }, { data: cedisRows }] = await Promise.all([
+  //
+  // El reparto se arma con tres consultas planas y se cruza en memoria, en vez
+  // de con un embed anidado `ruta_maquinas(rutas(...))`. La primera versión usó
+  // el embed y tiraba la pantalla entera: cuando la llave no venía en la
+  // respuesta, el `.map()` sobre ella reventaba en el servidor. Son 82 renglones
+  // en total; cruzarlos aquí no cuesta nada y no puede fallar así.
+  type Emb<T> = T | T[] | null;
+  const uno = <T,>(v: Emb<T>): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);
+  const lista = <T,>(v: T[] | null | undefined): T[] => (Array.isArray(v) ? v : []);
+
+  const [maqRes, rmRes, rutasRes, cedisRes] = await Promise.all([
     supabase
       .from("maquinas")
       .select(
         `id, serie, alias, tipo,
-         ubicacion:ubicaciones(nombre, lat, lng, cliente:clientes(nombre)),
-         rutas:ruta_maquinas(ruta:rutas(id, nombre, color_hex, activa))`,
+         ubicacion:ubicaciones(nombre, lat, lng, cliente:clientes(nombre))`,
       )
       .eq("activo", true),
+    supabase.from("ruta_maquinas").select("maquina_id, ruta_id"),
+    supabase.from("rutas").select("id, nombre, color_hex, activa").eq("activa", true),
     supabase
       .from("centros_distribucion")
       .select("nombre, lat, lng")
@@ -56,10 +67,36 @@ export default async function RutasPage({
       .limit(1),
   ]);
 
-  type Emb<T> = T | T[] | null;
-  const uno = <T,>(v: Emb<T>): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);
+  // Si algo falla, se dice. Un mapa vacío sin explicación manda a buscar el
+  // problema en el lugar equivocado.
+  const errorMapa =
+    maqRes.error?.message ??
+    rmRes.error?.message ??
+    rutasRes.error?.message ??
+    cedisRes.error?.message ??
+    null;
 
-  const maquinasMapa: MaquinaMapa[] = ((maquinasRaw ?? []) as unknown as {
+  type FilaRuta = {
+    id: string;
+    nombre: string;
+    color_hex: string | null;
+    activa: boolean;
+  };
+
+  const rutaPorId = new Map<string, FilaRuta>(
+    lista(rutasRes.data as unknown as FilaRuta[] | null).map((r) => [r.id, r]),
+  );
+  const rutaDeMaquina = new Map<string, FilaRuta>();
+  for (const rm of lista(
+    rmRes.data as unknown as { maquina_id: string; ruta_id: string }[] | null,
+  )) {
+    const r = rutaPorId.get(rm.ruta_id);
+    if (r && !rutaDeMaquina.has(rm.maquina_id)) {
+      rutaDeMaquina.set(rm.maquina_id, r);
+    }
+  }
+
+  type FilaMaq = {
     id: string;
     serie: string;
     alias: string | null;
@@ -70,15 +107,18 @@ export default async function RutasPage({
       lng: number | null;
       cliente: Emb<{ nombre: string | null }>;
     }>;
-    rutas: { ruta: Emb<{ id: string; nombre: string; color_hex: string | null; activa: boolean }> }[];
-  }[])
-    .flatMap((m) => {
-      const u = uno(m.ubicacion);
-      // Sin coordenada no hay nada que pintar: se queda fuera del mapa y sigue
-      // en la tabla, que es donde se nota que le falta geocodificar.
-      if (!u || u.lat == null || u.lng == null) return [];
-      const r = m.rutas.map((x) => uno(x.ruta)).find((x) => x?.activa) ?? null;
-      return [{
+  };
+
+  const maquinasMapa: MaquinaMapa[] = lista(
+    maqRes.data as unknown as FilaMaq[] | null,
+  ).flatMap((m) => {
+    const u = uno(m.ubicacion);
+    // Sin coordenada no hay nada que pintar: se queda fuera del mapa y sigue
+    // en la tabla, que es donde se nota que le falta geocodificar.
+    if (!u || u.lat == null || u.lng == null) return [];
+    const r = rutaDeMaquina.get(m.id) ?? null;
+    return [
+      {
         id: m.id,
         serie: m.serie,
         alias: m.alias,
@@ -87,19 +127,24 @@ export default async function RutasPage({
         lng: Number(u.lng),
         ubicacion: u.nombre,
         cliente: uno(u.cliente)?.nombre ?? null,
-        ruta_id: r?.id ?? null,
-        ruta_nombre: r?.nombre ?? null,
-        color: r?.color_hex ?? null,
-      }];
-    });
+        ruta_id: (r?.id as string) ?? null,
+        ruta_nombre: (r?.nombre as string) ?? null,
+        color: (r?.color_hex as string) ?? null,
+      },
+    ];
+  });
 
-  const cedisRow = (cedisRows ?? [])[0];
-  const cedis = cedisRow && cedisRow.lat != null && cedisRow.lng != null
-    ? { nombre: cedisRow.nombre, lat: Number(cedisRow.lat), lng: Number(cedisRow.lng) }
-    : null;
+  const cedisRow = lista(cedisRes.data)[0];
+  const cedis =
+    cedisRow && cedisRow.lat != null && cedisRow.lng != null
+      ? {
+          nombre: cedisRow.nombre,
+          lat: Number(cedisRow.lat),
+          lng: Number(cedisRow.lng),
+        }
+      : null;
 
-  const sinCoordenada =
-    (maquinasRaw ?? []).length - maquinasMapa.length;
+  const sinCoordenada = lista(maqRes.data).length - maquinasMapa.length;
 
   return (
     <div className="space-y-6">
@@ -134,7 +179,13 @@ export default async function RutasPage({
             )}
           </p>
         </div>
-        <MapaRutasLazy maquinas={maquinasMapa} cedis={cedis} />
+        {errorMapa ? (
+          <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
+            No se pudo cargar el mapa: {errorMapa}
+          </p>
+        ) : (
+          <MapaRutasLazy maquinas={maquinasMapa} cedis={cedis} />
+        )}
       </section>
 
       <form
