@@ -3,6 +3,8 @@ import Link from "next/link";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
+import MapaRutasLazy from "./MapaRutasLazy";
+import type { MaquinaMapa } from "./MapaRutas";
 import { toggleActivaRuta } from "./actions";
 
 export const metadata = { title: "Rutas · Innovaypunto" };
@@ -33,6 +35,72 @@ export default async function RutasPage({
 
   const { data: rutas, error } = await query;
 
+  // ── Datos del mapa ────────────────────────────────────────────────────────
+  // El mapa siempre pinta el reparto VIGENTE, sin importar el filtro de la
+  // tabla: su trabajo es mostrar qué territorio cubre cada ruta activa y dónde
+  // se encaraman. Una máquina que solo pertenece a rutas inactivas sale en
+  // gris, que es la verdad operativa: hoy no la cubre nadie.
+  const [{ data: maquinasRaw }, { data: cedisRows }] = await Promise.all([
+    supabase
+      .from("maquinas")
+      .select(
+        `id, serie, alias, tipo,
+         ubicacion:ubicaciones(nombre, lat, lng, cliente:clientes(nombre)),
+         rutas:ruta_maquinas(ruta:rutas(id, nombre, color_hex, activa))`,
+      )
+      .eq("activo", true),
+    supabase
+      .from("centros_distribucion")
+      .select("nombre, lat, lng")
+      .eq("activo", true)
+      .limit(1),
+  ]);
+
+  type Emb<T> = T | T[] | null;
+  const uno = <T,>(v: Emb<T>): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);
+
+  const maquinasMapa: MaquinaMapa[] = ((maquinasRaw ?? []) as unknown as {
+    id: string;
+    serie: string;
+    alias: string | null;
+    tipo: string;
+    ubicacion: Emb<{
+      nombre: string | null;
+      lat: number | null;
+      lng: number | null;
+      cliente: Emb<{ nombre: string | null }>;
+    }>;
+    rutas: { ruta: Emb<{ id: string; nombre: string; color_hex: string | null; activa: boolean }> }[];
+  }[])
+    .flatMap((m) => {
+      const u = uno(m.ubicacion);
+      // Sin coordenada no hay nada que pintar: se queda fuera del mapa y sigue
+      // en la tabla, que es donde se nota que le falta geocodificar.
+      if (!u || u.lat == null || u.lng == null) return [];
+      const r = m.rutas.map((x) => uno(x.ruta)).find((x) => x?.activa) ?? null;
+      return [{
+        id: m.id,
+        serie: m.serie,
+        alias: m.alias,
+        tipo: m.tipo,
+        lat: Number(u.lat),
+        lng: Number(u.lng),
+        ubicacion: u.nombre,
+        cliente: uno(u.cliente)?.nombre ?? null,
+        ruta_id: r?.id ?? null,
+        ruta_nombre: r?.nombre ?? null,
+        color: r?.color_hex ?? null,
+      }];
+    });
+
+  const cedisRow = (cedisRows ?? [])[0];
+  const cedis = cedisRow && cedisRow.lat != null && cedisRow.lng != null
+    ? { nombre: cedisRow.nombre, lat: Number(cedisRow.lat), lng: Number(cedisRow.lng) }
+    : null;
+
+  const sinCoordenada =
+    (maquinasRaw ?? []).length - maquinasMapa.length;
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -50,6 +118,24 @@ export default async function RutasPage({
           Nueva ruta
         </Link>
       </div>
+
+      <section className="space-y-2 rounded-lg border border-zinc-200 bg-white p-4">
+        <div className="flex items-baseline justify-between gap-3">
+          <h2 className="text-sm font-semibold text-zinc-900">
+            Territorio de las rutas
+          </h2>
+          <p className="text-xs text-zinc-500">
+            Reparto vigente · {maquinasMapa.length} máquinas
+            {sinCoordenada > 0 && (
+              <span className="text-amber-700">
+                {" "}
+                · {sinCoordenada} sin coordenada, fuera del mapa
+              </span>
+            )}
+          </p>
+        </div>
+        <MapaRutasLazy maquinas={maquinasMapa} cedis={cedis} />
+      </section>
 
       <form
         method="get"
