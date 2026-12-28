@@ -1,6 +1,7 @@
 import "server-only";
 
 import { createAdminClient } from "@/lib/supabase/admin";
+import { type ConfigCorrida, HORAS_DEFAULT, techoParadas } from "./config";
 
 /**
  * El estado del parque que se le entrega al agente de ruteo.
@@ -62,6 +63,13 @@ export type MaquinaEstado = {
    * pesado. Cuesta ~12 min medidos, y durante el cierre aplica a TODAS, que es
    * casi dos horas de jornada que antes nadie presupuestaba.
    */
+  /**
+   * Planeación la marcó como parada obligatoria de hoy: una queja, un
+   * compromiso con el cliente, algo que no puede esperar. El agente elige
+   * DÓNDE acomodarla en la ruta, pero no si va: va.
+   */
+  obligatoria: boolean;
+  motivo_obligatoria: string | null;
   requiere_pesaje_hoy: boolean;
   /** Por qué lo requiere, para que el agente lo pueda explicar en el motivo. */
   pesaje_motivo: string | null;
@@ -102,6 +110,14 @@ export type PersonaEstado = {
    * estacionarse: esos se suman aparte, con la geometría real de la ruta.
    */
   minutos_en_sitio: number;
+  /**
+   * Horas hábiles de esta persona HOY.
+   *
+   * Antes era un solo número global para todos (`ruteo_horas_jornada`). Dejó
+   * de servir en cuanto hubo días con medio equipo: planeación necesita poder
+   * decir que alguien sale a las 2 sin cambiarle la jornada a los demás.
+   */
+  horas_jornada: number;
 };
 
 export type EstadoRuteo = {
@@ -158,7 +174,9 @@ export function hoyCDMX(): Date {
   return new Date(s);
 }
 
-export async function construirEstado(): Promise<EstadoRuteo> {
+export async function construirEstado(
+  corrida?: ConfigCorrida | null,
+): Promise<EstadoRuteo> {
   // Cliente admin: el cron corre sin sesión de usuario.
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const supabase = createAdminClient() as any;
@@ -221,6 +239,12 @@ export async function construirEstado(): Promise<EstadoRuteo> {
       .order("periodo_mes", { ascending: false })
       .limit(1),
     pesajesRows: supabase.from("pesajes_maquina").select("maquina_id, cierre_id"),
+    // Todos los vehículos, no solo el del catálogo de cada quien: hay días en
+    // que se intercambian y planeación lo indica en la configuración.
+    vehiculosRows: supabase
+      .from("vehiculos")
+      .select("id, identificador, tipo, capacidad_cartuchos, capacidad_garrafones, regresa_a_resguardo")
+      .eq("activo", true),
     // Una máquina sin tolvas con producto no se pesa.
     tolvasRows: supabase
       .from("tolvas")
@@ -258,6 +282,7 @@ export async function construirEstado(): Promise<EstadoRuteo> {
   const cierreRows = r.cierreRows.data;
   const pesajesRows = r.pesajesRows.data;
   const tolvasRows = r.tolvasRows.data;
+  const vehiculosRows = r.vehiculosRows.data;
   const visitasSupervisor = r.visitasSupervisor.data;
   const cargasAgua = r.cargasAgua.data;
   const ventasRows = r.ventasRows.data;
@@ -455,6 +480,8 @@ export async function construirEstado(): Promise<EstadoRuteo> {
         limpieza_profunda_pendiente: limp?.pendiente ?? false,
         dias_sin_limpieza_profunda: limp?.dias ?? null,
         limpieza_profunda_vencida: (limp?.dias ?? Infinity) > 30,
+        obligatoria: false,
+        motivo_obligatoria: null as string | null,
         requiere_pesaje_hoy: pes?.requiere ?? false,
         pesaje_motivo: pes?.motivo ?? null,
         servicio_en_sitio: srv
@@ -473,11 +500,51 @@ export async function construirEstado(): Promise<EstadoRuteo> {
 
   const esSabado = hoy.getDay() === 6;
 
+  // Las obligatorias que pidió planeación. Se marcan sobre la lista que ya
+  // tenemos: si una no está en `sugerencias` (inactiva, de servicio) no se
+  // inventa, y eso se reporta en la pantalla, no en silencio.
+  const obligatorias = new Map(
+    (corrida?.obligatorias ?? []).map((o) => [o.maquina_id, o.motivo]),
+  );
+  for (const m of maquinas) {
+    if (obligatorias.has(m.id)) {
+      m.obligatoria = true;
+      m.motivo_obligatoria = obligatorias.get(m.id) || null;
+    }
+  }
+
+  // Horas por default cuando no hay configuración: el parámetro global, a la
+  // mitad en sábado. Es lo que usa el cron.
+  const horasBase = parametros.ruteo_horas_jornada ?? HORAS_DEFAULT;
+  const horasDefault = esSabado ? horasBase / 2 : horasBase;
+
+  // La configuración manda sobre el catálogo: solo trabaja quien está en ella.
+  // Sin configuración (cron) va el catálogo completo, como siempre.
+  const porOperador = new Map(
+    (corrida?.operadores ?? []).map((o) => [o.operador_id, o]),
+  );
+  const vehiculoPorId = new Map(
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    ((vehiculosRows ?? []) as any[]).map((v) => [v.id, v]),
+  );
+
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const personas: PersonaEstado[] = ((operadores ?? []) as any[]).map((o) => {
+  const personas: PersonaEstado[] = ((operadores ?? []) as any[])
+    .filter((o) => !corrida || porOperador.has(o.operador_id))
+    .map((o) => {
     const perfil = Array.isArray(o.operador) ? o.operador[0] : o.operador;
-    const veh = Array.isArray(o.vehiculo) ? o.vehiculo[0] : o.vehiculo;
+    const cfg = porOperador.get(o.operador_id);
+    // El vehículo de la configuración gana sobre el del catálogo: hay días en
+    // que se intercambian y eso cambia cuántos cartuchos y garrafones caben.
+    const vehCatalogo = Array.isArray(o.vehiculo) ? o.vehiculo[0] : o.vehiculo;
+    const veh = cfg?.vehiculo_id
+      ? (vehiculoPorId.get(cfg.vehiculo_id) ?? vehCatalogo)
+      : vehCatalogo;
     const esSupervisor = o.puesto === "supervisor";
+    const horas = cfg?.horas ?? horasDefault;
+    const techoCatalogo = Number(
+      esSabado ? (o.max_paradas_sabado ?? 5) : (o.max_paradas ?? 11),
+    );
     return {
       id: o.operador_id,
       nombre: perfil?.full_name ?? "—",
@@ -489,8 +556,16 @@ export async function construirEstado(): Promise<EstadoRuteo> {
       // máquinas con agua baja solo pueden entrar a la ruta de quien sí carga.
       capacidad_garrafones: Number(veh?.capacidad_garrafones ?? 0),
       regresa_a_resguardo: !!veh?.regresa_a_resguardo,
-      max_paradas: Number(o.max_paradas ?? 11),
-      max_paradas_sabado: Number(o.max_paradas_sabado ?? 5),
+      // El techo se reescala con las horas del día: dejarle el techo de una
+      // jornada completa a quien trabaja media es prometer el doble de lo que
+      // cabe. Sin configuración queda el del catálogo, intacto.
+      max_paradas: cfg
+        ? techoParadas(techoCatalogo, horas, horasBase)
+        : Number(o.max_paradas ?? 11),
+      max_paradas_sabado: cfg
+        ? techoParadas(techoCatalogo, horas, horasBase)
+        : Number(o.max_paradas_sabado ?? 5),
+      horas_jornada: horas,
       // OJO: `ruteo_min_por_parada_*` (40 y 63.8) son el total puerta a puerta,
       // traslado incluido. Aquí NO se usan: como sí tenemos coordenadas, el
       // traslado se calcula con la ruta real. Usarlos sería cobrarlo dos veces.

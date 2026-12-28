@@ -3,6 +3,7 @@ import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 import { correrAgente } from "./agente";
+import type { ConfigCorrida } from "./config";
 import { construirEstado, type EstadoRuteo } from "./estado";
 import { ordenarYValidar, type RutaValidada } from "./optimizador";
 
@@ -66,6 +67,8 @@ export async function topeUsdMes(): Promise<number> {
 export async function correrPropuesta(opts: {
   fuente: "cron" | "manual";
   generadaPor?: string | null;
+  /** Capacidad del día que eligió planeación. Null/ausente = catálogo. */
+  config?: ConfigCorrida | null;
 }): Promise<ResultadoCorrida> {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const supabase = createAdminClient() as any;
@@ -73,13 +76,17 @@ export async function correrPropuesta(opts: {
   let estado: EstadoRuteo | null = null;
 
   try {
-    estado = await construirEstado();
+    estado = await construirEstado(opts.config);
 
     if (!estado.cedis) {
       throw new Error("No hay centro de distribución activo configurado.");
     }
     if (estado.personas.length === 0) {
-      throw new Error("No hay personas activas en el catálogo de ruteo.");
+      throw new Error(
+        opts.config
+          ? "No seleccionaste a nadie para hoy. Marca al menos un operador."
+          : "No hay personas activas en el catálogo de ruteo.",
+      );
     }
     // Nunca pedirle un plan al modelo sobre un parque vacío: no es que no haya
     // máquinas, es que algo falló al leerlas. Cuesta dinero y confunde.
@@ -106,9 +113,6 @@ export async function correrPropuesta(opts: {
 
     const params = estado.parametros;
     const velocidad = params.ruteo_velocidad_kmh ?? 21;
-    const horasJornada = estado.contexto.es_sabado
-      ? (params.ruteo_horas_jornada ?? 8) / 2
-      : params.ruteo_horas_jornada ?? 8;
 
     const porMaquina = new Map(estado.maquinas.map((m) => [m.id, m]));
 
@@ -127,13 +131,19 @@ export async function correrPropuesta(opts: {
             lat: m.lat,
             lng: m.lng,
             requiere_pesaje: m.requiere_pesaje_hoy,
+            // Igual que el pesaje: es un hecho del día, no algo que el modelo
+            // deba acordarse de repetir en su respuesta.
+            obligatoria: m.obligatoria,
           };
         })
         // Sin coordenadas no se puede ordenar por cercanía ni medir la ruta.
         .filter((p) => p.lat != null && p.lng != null);
 
       const validada = ordenarYValidar(estado!.cedis!, paradas, {
-        horasJornada,
+        // La jornada es de cada quien: `construirEstado` ya resolvió si viene
+        // de la configuración del día o del parámetro global partido en
+        // sábado. Aquí no se vuelve a decidir.
+        horasJornada: persona.horas_jornada,
         minutosCarga: estado!.cedis!.minutos_carga,
         // Tiempo por parada = lo que tarda dentro + el costo fijo de
         // estacionarse, entrar, salir y desestacionar. El traslado NO va aquí:
@@ -192,6 +202,7 @@ export async function correrPropuesta(opts: {
         fecha: estado.contexto.fecha,
         estado: "generada",
         fuente: opts.fuente,
+        config_corrida: opts.config ?? null,
         estado_entrada: estado,
         respuesta: corrida.respuesta,
         plan,
@@ -223,6 +234,7 @@ export async function correrPropuesta(opts: {
       fecha: estado?.contexto.fecha ?? new Date().toISOString().slice(0, 10),
       estado: "error",
       fuente: opts.fuente,
+      config_corrida: opts.config ?? null,
       estado_entrada: estado,
       error: mensaje,
       generada_por: opts.generadaPor ?? null,

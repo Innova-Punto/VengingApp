@@ -36,7 +36,11 @@ const ETAPAS = [
 
 const TARDE = 420;
 
-export default function GenerarButton() {
+export default function GenerarButton({
+  deshabilitado = false,
+}: {
+  deshabilitado?: boolean;
+}) {
   const { pending } = useFormStatus();
   const [segundos, setSegundos] = useState(0);
 
@@ -54,7 +58,8 @@ export default function GenerarButton() {
       <div className="text-right">
         <button
           type="submit"
-          className="rounded-md border border-zinc-300 bg-white px-4 py-2 text-sm font-medium text-zinc-700 transition hover:bg-zinc-50"
+          disabled={deshabilitado}
+          className="rounded-md border border-zinc-300 bg-white px-4 py-2 text-sm font-medium text-zinc-700 transition hover:bg-zinc-50 disabled:cursor-not-allowed disabled:opacity-40"
         >
           Generar propuesta ahora
         </button>
