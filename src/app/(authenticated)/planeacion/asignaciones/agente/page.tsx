@@ -142,6 +142,13 @@ export default async function AgentePage({
     }`,
   }));
 
+  // ¿Viene atrasado el parque? Si hay máquinas que se pasaron de dos ciclos sin
+  // visita, se sugiere el modo ronda. No se impone: Mariana puede cambiarlo.
+  const { data: atraso } = await db.rpc("ruteo_atraso_parque").maybeSingle();
+  const visitasNecesarias = Math.round(Number(atraso?.visitas_dia ?? 0));
+  const modoSugerido: "urgencia" | "ronda" =
+    Number(atraso?.abandonadas ?? 0) > 0 ? "ronda" : "urgencia";
+
   const errorConfig =
     opsRes.error?.message ??
     vehRes.error?.message ??
@@ -307,6 +314,8 @@ export default async function AgentePage({
           maquinas={maquinasOpc}
           horasBase={horasBase}
           esSabado={esSabado}
+          modoSugerido={modoSugerido}
+          visitasNecesarias={visitasNecesarias}
           accion={generarPropuesta}
         />
       )}

@@ -22,10 +22,29 @@ export type ObligatoriaConfig = {
   motivo: string;
 };
 
+/**
+ * Qué persigue la corrida de hoy.
+ *
+ * `urgencia` es como operó el agente hasta ahora: manda el inventario, y una
+ * máquina entra porque está por vaciarse. Funciona cuando la capacidad alcanza
+ * para cubrir el parque.
+ *
+ * `ronda` es para cuando no alcanza. Entonces manda el abandono: primero las
+ * que más ciclos llevan sin que nadie las pise, para cerrar una vuelta
+ * completa del parque lo antes posible. Se eligió porque con la capacidad de
+ * hoy —2 personas para 73 máquinas que piden 24 visitas diarias— el modo
+ * urgencia se come a sí mismo: las que más venden se vacían más rápido,
+ * disparan "tolva crítica" y vuelven a entrar, mientras las de poca rotación
+ * nunca disparan un criterio de inventario y solo envejecen. Medido el
+ * 28-dic-2026: 6 máquinas con 10+ visitas en 30 días contra 4 con una o dos.
+ */
+export type ModoCorrida = "urgencia" | "ronda";
+
 export type ConfigCorrida = {
   /** Solo quien esté aquí trabaja hoy. Lo que no aparece, no se asigna. */
   operadores: OperadorConfig[];
   obligatorias: ObligatoriaConfig[];
+  modo: ModoCorrida;
 };
 
 /** Horas por default cuando no hay configuración: el parámetro global. */
@@ -82,6 +101,7 @@ export function limpiarConfig(raw: unknown): ConfigCorrida | null {
   // el modelo crea que son dos paradas distintas.
   const vistas = new Set<string>();
   return {
+    modo: c.modo === "ronda" ? "ronda" : "urgencia",
     operadores,
     obligatorias: obligatorias.filter((m) => {
       if (vistas.has(m.maquina_id)) return false;

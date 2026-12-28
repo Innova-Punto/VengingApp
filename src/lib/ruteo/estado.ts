@@ -1,7 +1,12 @@
 import "server-only";
 
 import { createAdminClient } from "@/lib/supabase/admin";
-import { type ConfigCorrida, HORAS_DEFAULT, techoParadas } from "./config";
+import {
+  type ConfigCorrida,
+  HORAS_DEFAULT,
+  type ModoCorrida,
+  techoParadas,
+} from "./config";
 
 /**
  * El estado del parque que se le entrega al agente de ruteo.
@@ -30,6 +35,18 @@ export type MaquinaEstado = {
   /** Cada máquina tiene la suya en el catálogo. Hoy todas están en 3 días. */
   frecuencia_visita_dias: number | null;
   visita_vencida: boolean;
+  /**
+   * Cuántos ciclos completos lleva sin que nadie la pise.
+   *
+   * `dias_sin_visita / frecuencia_visita_dias`. 1.0 = justo en su frecuencia;
+   * 3.0 = se perdió tres rondas seguidas.
+   *
+   * Existe porque los días sueltos no comparan: una máquina de frecuencia 7 a
+   * los 10 días va bien, y una de frecuencia 3 a los 10 días lleva tres rondas
+   * perdidas. Cuando el parque entero está vencido —hoy 61 de 73— el booleano
+   * `visita_vencida` deja de discriminar y esto es lo único que ordena.
+   */
+  rondas_sin_visita: number | null;
   venta_diaria_mxn: number;
   vasos_disponibles: number;
   agua_dias: number | null;
@@ -121,6 +138,12 @@ export type PersonaEstado = {
 };
 
 export type EstadoRuteo = {
+  /**
+   * Qué persigue esta corrida. `ronda` prioriza lo más abandonado para cerrar
+   * una vuelta completa del parque; `urgencia` es el modo histórico, donde
+   * manda el inventario. Lo elige planeación antes de correr.
+   */
+  modo: ModoCorrida;
   contexto: {
     fecha: string;
     dia_semana: string;
@@ -468,6 +491,12 @@ export async function construirEstado(
         frecuencia_visita_dias:
           m.frecuencia_dias != null ? Number(m.frecuencia_dias) : null,
         visita_vencida: !!m.visita_vencida,
+        rondas_sin_visita:
+          m.dias_sin_visita != null && Number(m.frecuencia_dias) > 0
+            ? Math.round(
+                (Number(m.dias_sin_visita) / Number(m.frecuencia_dias)) * 10,
+              ) / 10
+            : null,
         venta_diaria_mxn: Math.round(ventaPorMaquina.get(m.maquina_id) ?? 0),
         vasos_disponibles: vasosPorMaquina.get(m.maquina_id) ?? 0,
         agua_dias: agua?.dias ?? null,
@@ -591,6 +620,7 @@ export async function construirEstado(
   const cedis = (cedisRows ?? [])[0];
 
   return {
+    modo: corrida?.modo ?? "urgencia",
     contexto: {
       fecha,
       dia_semana: DIAS[hoy.getDay()],
