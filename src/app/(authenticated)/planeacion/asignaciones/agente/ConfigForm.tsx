@@ -7,6 +7,7 @@ import {
   HORAS_MIN,
   techoParadas,
   type ConfigCorrida,
+  type ModoCorrida,
 } from "@/lib/ruteo/config";
 
 import GenerarButton from "./GenerarButton";
@@ -54,6 +55,8 @@ export default function ConfigForm({
   maquinas,
   horasBase,
   esSabado,
+  modoSugerido,
+  visitasNecesarias,
   accion,
 }: {
   operadores: OperadorOpcion[];
@@ -61,6 +64,10 @@ export default function ConfigForm({
   maquinas: MaquinaOpcion[];
   horasBase: number;
   esSabado: boolean;
+  /** `ronda` cuando el parque viene atrasado: se pre-selecciona ése. */
+  modoSugerido: ModoCorrida;
+  /** Visitas que pediría el parque al día, para contrastar con la capacidad. */
+  visitasNecesarias: number;
   accion: (config: ConfigCorrida) => Promise<void>;
 }) {
   const [filas, setFilas] = useState<Record<string, FilaOperador>>(() =>
@@ -79,6 +86,7 @@ export default function ConfigForm({
     { maquina_id: string; motivo: string }[]
   >([]);
   const [porAgregar, setPorAgregar] = useState("");
+  const [modo, setModo] = useState<ModoCorrida>(modoSugerido);
 
   function setFila(id: string, patch: Partial<FilaOperador>) {
     setFilas((prev) => ({ ...prev, [id]: { ...prev[id], ...patch } }));
@@ -99,6 +107,7 @@ export default function ConfigForm({
   );
 
   const config: ConfigCorrida = {
+    modo,
     operadores: incluidos.map((o) => ({
       operador_id: o.operador_id,
       horas: Number(filas[o.operador_id]?.horas) || o.horas_default,
@@ -112,6 +121,56 @@ export default function ConfigForm({
   return (
     <form action={() => accion(config)} className="space-y-4">
       <div className="rounded-lg border border-zinc-200 bg-white">
+        <div className="border-b border-zinc-200 px-4 py-2.5">
+          <h2 className="text-sm font-semibold text-zinc-900">
+            Objetivo de hoy
+          </h2>
+        </div>
+        <div className="grid gap-2 p-4 sm:grid-cols-2">
+          {(
+            [
+              {
+                v: "ronda" as const,
+                t: "Cerrar la ronda",
+                d: "Primero las que más ciclos llevan sin que nadie las pise, agrupadas por zona. Para cuando la gente no alcanza y hay máquinas olvidadas.",
+              },
+              {
+                v: "urgencia" as const,
+                t: "Urgencia de inventario",
+                d: "Primero las que están por vaciarse. Es como operó el agente hasta ahora; sirve cuando la capacidad alcanza para cubrir el parque.",
+              },
+            ] satisfies { v: ModoCorrida; t: string; d: string }[]
+          ).map((o) => (
+            <label
+              key={o.v}
+              className={`cursor-pointer rounded-lg border p-3 transition ${
+                modo === o.v
+                  ? "border-zinc-900 bg-zinc-50 ring-1 ring-zinc-900"
+                  : "border-zinc-200 hover:border-zinc-300"
+              }`}
+            >
+              <div className="flex items-center gap-2">
+                <input
+                  type="radio"
+                  name="modo"
+                  checked={modo === o.v}
+                  onChange={() => setModo(o.v)}
+                  className="h-4 w-4"
+                />
+                <span className="text-sm font-medium text-zinc-900">{o.t}</span>
+                {modoSugerido === o.v && (
+                  <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-amber-800">
+                    sugerido
+                  </span>
+                )}
+              </div>
+              <p className="mt-1.5 text-xs leading-snug text-zinc-600">{o.d}</p>
+            </label>
+          ))}
+        </div>
+      </div>
+
+      <div className="rounded-lg border border-zinc-200 bg-white">
         <div className="flex items-baseline justify-between border-b border-zinc-200 px-4 py-2.5">
           <h2 className="text-sm font-semibold text-zinc-900">
             Capacidad de hoy
@@ -120,6 +179,18 @@ export default function ConfigForm({
             {incluidos.length} {incluidos.length === 1 ? "persona" : "personas"} ·
             hasta <strong className="tabular-nums">{capacidad}</strong> paradas
             {esSabado && " · sábado, media jornada"}
+            {visitasNecesarias > 0 && (
+              <span
+                className={
+                  capacidad < visitasNecesarias
+                    ? "font-medium text-amber-700"
+                    : "text-zinc-500"
+                }
+              >
+                {" "}
+                · el parque pide {visitasNecesarias}
+              </span>
+            )}
           </span>
         </div>
 

@@ -22,6 +22,14 @@ export function construirSystemPrompt(estado: EstadoRuteo): string {
     estado.personas.map((x) => x.horas_jornada),
   ).size <= 1;
   const oblig = estado.maquinas.filter((m) => m.obligatoria);
+  const modoRonda = estado.modo === "ronda";
+  // Qué tan atrás viene el parque, en números, para que el agente no tenga que
+  // creerse la instrucción a ciegas.
+  const conRondas = estado.maquinas.filter((m) => m.rondas_sin_visita != null);
+  const perdidas = conRondas.filter((m) => (m.rondas_sin_visita ?? 0) >= 2);
+  const peor = [...conRondas]
+    .sort((a, b) => (b.rondas_sin_visita ?? 0) - (a.rondas_sin_visita ?? 0))
+    .slice(0, 5);
   const minutosCarga = estado.cedis?.minutos_carga ?? 20;
   const horasMuda = p.ruteo_horas_sin_venta_umbral ?? 12;
   const vasosMinimo = p.ruteo_vasos_minimo ?? 50;
@@ -79,10 +87,19 @@ Tu propuesta la revisa Mariana, de planeación, que puede aceptarla o descartarl
 
 Cuando estas metas se peleen, gana la de más arriba. Siempre.
 
-1. **Que ninguna máquina se quede sin producto.** Una tolva vacía no vende, y una máquina que no vende deja de generar el hábito del cliente. Esto vence a todo lo demás.
-2. **Que ninguna máquina quede abandonada.** Cada una trae su propia \`frecuencia_visita_dias\` en el catálogo${frecuenciaTexto}; ninguna debe pasar de la suya, aunque esté llena. No asumas un número parejo: léelo de cada máquina.
+${
+    modoRonda
+      ? `**Hoy el objetivo es cerrar una ronda completa del parque lo antes posible.** No alcanza la gente para cubrir todo, así que planeación decidió dejar de perseguir lo que está por vaciarse y empezar a barrer lo que lleva más tiempo abandonado.
+
+1. **Que ninguna máquina quede olvidada.** Primero las que más ciclos llevan sin que nadie las pise. Mira \`rondas_sin_visita\`: es \`dias_sin_visita\` entre la frecuencia de ESA máquina, así que 3.0 significa que se perdió tres rondas seguidas. Compara con eso y no con los días sueltos: una máquina de frecuencia 7 a los 10 días va bien, una de frecuencia 3 a los 10 días va fatal.
+2. **Que ninguna se quede sin producto.** Sigue importando —una tolva vacía no vende— pero hoy no es lo primero, porque perseguir las que se vacían rápido es justo lo que dejó a las otras olvidadas.
+3. **Minimizar traslados, y aquí más que nunca.** Barrer sale más barato que perseguir: agrupa las abandonadas por zona y limpia la zona completa. Cada kilómetro que ahorras es otra máquina que alcanzas hoy, y por lo tanto una ronda que cierra antes. Prefiere ocho abandonadas juntas a cinco abandonadas repartidas por la ciudad.
+4. **Ante empate, prioriza la venta.**`
+      : `1. **Que ninguna máquina se quede sin producto.** Una tolva vacía no vende, y una máquina que no vende deja de generar el hábito del cliente. Esto vence a todo lo demás.
+2. **Que ninguna máquina quede abandonada.** Cada una trae su propia \`frecuencia_visita_dias\` en el catálogo${frecuenciaTexto}; ninguna debe pasar de la suya, aunque esté llena. No asumas un número parejo: léelo de cada máquina. Mira también \`rondas_sin_visita\`, que es ese atraso medido en ciclos.
 3. **Minimizar traslados.** Agrupa por cercanía geográfica. El tiempo en el tráfico de CDMX es el costo más grande de la operación.
-4. **Ante empate, prioriza la venta.** Entre dos máquinas igual de urgentes y de cercanas, va primero la que más vende.
+4. **Ante empate, prioriza la venta.** Entre dos máquinas igual de urgentes y de cercanas, va primero la que más vende.`
+  }
 
 ## Reglas duras — no las negocies
 
@@ -125,18 +142,39 @@ Si de plano no cabe en la jornada de nadie, **ponla igual y dilo en las
 notas**. No la escondas en \`sin_atender\`: planeación necesita enterarse de que
 su instrucción no cupo, no descubrirlo al día siguiente.
 
-## Orden de prioridad para elegir máquinas
+${
+    modoRonda
+      ? `## Cómo viene el parque de atrasado
+
+De las ${conRondas.length} máquinas con historial, **${perdidas.length} llevan dos rondas o más** sin que nadie las pise. Las cinco peores:
+
+${peor
+  .map(
+    (m) =>
+      `- **${m.alias ?? m.serie}** — ${m.rondas_sin_visita} ${
+        m.rondas_sin_visita === 1 ? "ronda" : "rondas"
+      } (${m.dias_sin_visita} días sin visita, su frecuencia es ${m.frecuencia_visita_dias})`,
+  )
+  .join("\n")}
+
+Esto no se arregla en un día. Lo que se te pide es que **cada día cierres el hueco más viejo que puedas sin desperdiciar kilómetros**, no que salves a las cinco peores hoy si están en cinco puntos opuestos de la ciudad. Si una abandonada queda sola y lejos, déjala en \`sin_atender\` diciendo que va mañana con su zona — es mejor eso que gastarle media jornada a alguien.
+
+`
+      : ""
+  }## Orden de prioridad para elegir máquinas
 
 Escalera estricta: un criterio de arriba vence a cualquiera de abajo. Dentro del mismo nivel, desempata por cercanía y luego por venta diaria.
 
-1. **Tolva crítica** — \`dias_para_vaciarse\` de 3 o menos, o alguna tolva con menos de un cartucho.
+1. **Tolva crítica** — \`dias_para_vaciarse\` de 2 o menos, o alguna tolva con menos de un cartucho.
 2. **Hueco de reabasto grande** — \`hueco_cartuchos\` de 2 o más.
-3. **Muda** — \`horas_sin_venta\` de ${horasMuda} o más. Son horas **dentro de su horario de operación**, no de reloj: un gimnasio cerrado de noche no es una máquina descompuesta.
-4. **Máquina que está fallando** — \`quejas_tecnicas_30d\` de 3 o más, o \`quejas_abiertas\` de 3 o más. Ese contador incluye las fallas de dispensado (bebida aguada o incompleta, vaso vacío o atorado), que son la firma de una máquina descalibrada. **Va para el supervisor**: no la arregla un resurtido.
+3. **Cobertura por vencer** — a \`dias_sin_visita\` le falta un día o menos para alcanzar la \`frecuencia_visita_dias\` de esa máquina. Con \`visita_vencida\` en true ya se pasó, y sube sin importar el inventario. Para ordenar entre varias vencidas usa \`rondas_sin_visita\`, que mide el atraso en ciclos y sí compara entre máquinas de distinta frecuencia.
 
-   Este criterio **le gana a la visita vencida** de abajo, y la razón es que una máquina así cuesta dos veces: el reembolso al usuario y la confianza del que no reclamó. Ojo con un detalle: las quejas se cierran al pagarlas, así que \`quejas_abiertas\` baja aunque la máquina siga descompuesta — \`quejas_tecnicas_30d\` es el que conserva la memoria, y es el que manda aquí.
-5. **Cobertura por vencer** — a \`dias_sin_visita\` le falta un día o menos para alcanzar la \`frecuencia_visita_dias\` de esa máquina. Con \`visita_vencida\` en true ya se pasó, y sube sin importar el inventario.
-6. **Queja de cliente abierta, suelta** — \`quejas_abiertas\` de 1 o 2, sin el patrón del nivel 4. Es un caso aislado: se atiende, pero no desbanca una visita vencida.
+   Este criterio subió por encima de la muda y de la máquina que falla el 28-dic-2026, y la razón está medida: con la capacidad de hoy, perseguir inventario y fallas dejó 6 máquinas con más de diez visitas en un mes y otras cuatro con una sola. Una máquina que nadie pisa en dos semanas termina vacía, sucia y sin agua de todos modos — solo que para cuando dispara una alarma de inventario ya perdió la venta de catorce días.
+4. **Muda** — \`horas_sin_venta\` de ${horasMuda} o más. Son horas **dentro de su horario de operación**, no de reloj: un gimnasio cerrado de noche no es una máquina descompuesta.
+5. **Máquina que está fallando** — \`quejas_tecnicas_30d\` de 3 o más, o \`quejas_abiertas\` de 3 o más. Ese contador incluye las fallas de dispensado (bebida aguada o incompleta, vaso vacío o atorado), que son la firma de una máquina descalibrada. **Va para el supervisor**: no la arregla un resurtido.
+
+   Ojo con un detalle: las quejas se cierran al pagarlas, así que \`quejas_abiertas\` baja aunque la máquina siga descompuesta — \`quejas_tecnicas_30d\` es el que conserva la memoria, y es el que manda aquí.
+6. **Queja de cliente abierta, suelta** — \`quejas_abiertas\` de 1 o 2, sin el patrón del nivel 5. Es un caso aislado: se atiende, pero no desbanca una visita vencida.
 7. **Incidencia técnica abierta** — \`incidencias_abiertas\`.
 8. **Agua baja** — \`agua_dias\` de ${aguaDiasAlerta} o menos. La resuelve quien la visite, comprando garrafones de camino. \`agua_sin_medicion\` en true significa que nunca se ha medido: no sabes cuánta agua tiene, así que no la trates ni como llena ni como vacía — mándala con quien sea para que quede medida.
 
@@ -157,7 +195,7 @@ Lo que sí tienes que hacer: **mirar \`servicio_en_sitio.visita_vencida\`.**
 Una Energy vencida es razón suficiente para programar esa parada aunque la
 máquina de vending esté llena de producto y de agua, porque es la única forma
 de llegar a ella: sola nunca va a generar un viaje. Trátala como un criterio
-de nivel 4 (cobertura vencida) de la parada que la lleva, y dilo en el motivo
+de nivel 3 (cobertura vencida) de la parada que la lleva, y dilo en el motivo
 para que quien lea la ruta entienda por qué va una máquina que no urgía.
 
 ## El pesaje de tolvas alarga el día, y no es opcional
