@@ -9,7 +9,11 @@ import DescartarForm from "./DescartarForm";
 import { COLORES } from "./colores";
 import type { FueraMapa, RutaMapa } from "./MapaRutas";
 import MapaRutasLazy from "./MapaRutasLazy";
-import GenerarButton from "./GenerarButton";
+import ConfigForm, {
+  type MaquinaOpcion,
+  type OperadorOpcion,
+  type VehiculoOpcion,
+} from "./ConfigForm";
 import { aceptarPropuesta, generarPropuesta } from "./actions";
 
 export const metadata = { title: "Propuesta del agente · Innovaypunto" };
@@ -51,6 +55,98 @@ export default async function AgentePage({
   const supabase = createClient();
 
   const [gastoMes, tope] = await Promise.all([gastoDelMesUsd(), topeUsdMes()]);
+
+  // ── Capacidad del día ─────────────────────────────────────────────────────
+  // El formulario se pre-llena con el catálogo de activos, no con la última
+  // corrida: si un día hubo un dedazo, no se arrastra al siguiente.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const db = supabase as any;
+  const [opsRes, vehRes, maqRes, paramRes] = await Promise.all([
+    db
+      .from("operadores_ruteo")
+      .select(
+        "operador_id, puesto, vehiculo_id, max_paradas, max_paradas_sabado, operador:profiles(full_name)",
+      )
+      .eq("activo", true),
+    db
+      .from("vehiculos")
+      .select("id, identificador, tipo")
+      .eq("activo", true)
+      .order("identificador"),
+    db
+      .from("maquinas")
+      .select("id, serie, alias, tipo, ubicacion:ubicaciones(nombre)")
+      .eq("activo", true)
+      .neq("tipo", "servicio")
+      .order("alias"),
+    db
+      .from("config_global")
+      .select("valor")
+      .eq("clave", "ruteo_horas_jornada")
+      .is("vigente_hasta", null)
+      .maybeSingle(),
+  ]);
+
+  const esSabado = new Date(
+    new Date().toLocaleString("en-US", { timeZone: "America/Mexico_City" }),
+  ).getDay() === 6;
+  const horasBase = Number(paramRes.data?.valor) || 8;
+
+  type Emb<T> = T | T[] | null;
+  const uno = <T,>(v: Emb<T>): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);
+  const lista = <T,>(v: T[] | null | undefined): T[] => (Array.isArray(v) ? v : []);
+
+  const operadoresOpc: OperadorOpcion[] = lista(
+    opsRes.data as unknown as {
+      operador_id: string;
+      puesto: string | null;
+      vehiculo_id: string | null;
+      max_paradas: number | null;
+      max_paradas_sabado: number | null;
+      operador: Emb<{ full_name: string | null }>;
+    }[] | null,
+  )
+    .map((o) => ({
+      operador_id: o.operador_id,
+      nombre: uno(o.operador)?.full_name ?? "—",
+      puesto: o.puesto ?? "operador",
+      vehiculo_id: o.vehiculo_id,
+      max_paradas: Number(
+        (esSabado ? o.max_paradas_sabado : o.max_paradas) ?? 9,
+      ),
+      horas_default: esSabado ? horasBase / 2 : horasBase,
+    }))
+    .sort((a, b) =>
+      a.puesto === b.puesto
+        ? a.nombre.localeCompare(b.nombre, "es")
+        : a.puesto === "supervisor"
+          ? 1
+          : -1,
+    );
+
+  const vehiculosOpc: VehiculoOpcion[] = lista(
+    vehRes.data as unknown as VehiculoOpcion[] | null,
+  );
+
+  const maquinasOpc: MaquinaOpcion[] = lista(
+    maqRes.data as unknown as {
+      id: string;
+      serie: string;
+      alias: string | null;
+      ubicacion: Emb<{ nombre: string | null }>;
+    }[] | null,
+  ).map((m) => ({
+    id: m.id,
+    etiqueta: `${m.alias ?? m.serie}${
+      uno(m.ubicacion)?.nombre ? ` · ${uno(m.ubicacion)!.nombre}` : ""
+    }`,
+  }));
+
+  const errorConfig =
+    opsRes.error?.message ??
+    vehRes.error?.message ??
+    maqRes.error?.message ??
+    null;
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { data: propuesta } = await (supabase as any)
@@ -179,9 +275,6 @@ export default async function AgentePage({
           </p>
         </div>
         <div className="flex flex-col items-end gap-2">
-          <form action={generarPropuesta}>
-            <GenerarButton />
-          </form>
           {/*
             El gasto a la vista. No es un semáforo para frenar a nadie —correr
             el agente cuesta centavos frente a lo que mueve una ruta—, es para
@@ -195,6 +288,28 @@ export default async function AgentePage({
           </div>
         </div>
       </div>
+
+      {/* La capacidad del día, antes de correr. Va arriba de la propuesta
+          porque es lo primero que hay que decidir: con quién se cuenta hoy. */}
+      {errorConfig ? (
+        <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
+          No se pudo cargar la capacidad: {errorConfig}
+        </p>
+      ) : operadoresOpc.length === 0 ? (
+        <p className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-800">
+          No hay nadie activo en el catálogo de ruteo. Agrega al menos un
+          operador antes de correr el agente.
+        </p>
+      ) : (
+        <ConfigForm
+          operadores={operadoresOpc}
+          vehiculos={vehiculosOpc}
+          maquinas={maquinasOpc}
+          horasBase={horasBase}
+          esSabado={esSabado}
+          accion={generarPropuesta}
+        />
+      )}
 
       {searchParams.error && (
         <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">

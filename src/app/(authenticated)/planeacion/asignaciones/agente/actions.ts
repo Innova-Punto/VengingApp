@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { requireRole } from "@/lib/auth";
+import { limpiarConfig, type ConfigCorrida } from "@/lib/ruteo/config";
 import { correrPropuesta } from "@/lib/ruteo/correr";
 import { createClient } from "@/lib/supabase/server";
 
@@ -17,11 +18,23 @@ function volver(error?: string): never {
   );
 }
 
-/** Corrida a mano, para cuando Mariana quiere una propuesta fuera del cron. */
-export async function generarPropuesta() {
+/**
+ * Corrida a mano, con la capacidad que eligió planeación.
+ *
+ * La configuración se vuelve a limpiar aquí aunque el formulario ya valide: lo
+ * que llega de un cliente no es de fiar, y un número de horas absurdo o un
+ * operador inventado llegarían hasta el prompt.
+ */
+export async function generarPropuesta(configRaw?: ConfigCorrida | null) {
   const user = await requireRole(...ROLES);
+  const config = limpiarConfig(configRaw);
+
+  if (configRaw && !config) {
+    volver("No seleccionaste a nadie para hoy. Marca al menos un operador.");
+  }
+
   try {
-    await correrPropuesta({ fuente: "manual", generadaPor: user.id });
+    await correrPropuesta({ fuente: "manual", generadaPor: user.id, config });
   } catch (e) {
     volver(e instanceof Error ? e.message : String(e));
   }

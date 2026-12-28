@@ -27,6 +27,14 @@ export type ParadaPropuesta = {
    * Smart Energy del sitio.
    */
   requiere_pesaje?: boolean;
+  /**
+   * Planeación la marcó obligatoria. El recorte no la toca: si la jornada no
+   * cierra, cae otra parada, y si solo quedan obligatorias se devuelve la ruta
+   * larga con el exceso reportado. Entre dejar fuera algo que alguien pidió
+   * expresamente y entregar una ruta que se pasa de la hora, lo segundo al
+   * menos se ve y se puede negociar.
+   */
+  obligatoria?: boolean;
 };
 
 export type ParadaOrdenada = ParadaPropuesta & {
@@ -41,6 +49,7 @@ export type ParadaOrdenada = ParadaPropuesta & {
   servicio?: { id: string; alias: string | null };
   limpieza_profunda: boolean;
   requiere_pesaje: boolean;
+  obligatoria: boolean;
 };
 
 export type RutaValidada = {
@@ -166,9 +175,12 @@ export function ordenarYValidar(
   // Techo de paradas: lo que sobra se recorta antes de calcular nada.
   let trabajo = [...paradas];
   if (trabajo.length > params.maxParadas) {
+    // Solo se recortan las que NO son obligatorias. Si las obligatorias ya
+    // pasan el techo, el techo cede: fueron una decisión de planeación.
     const sobran = [...trabajo]
+      .filter((p) => !p.obligatoria)
       .sort((a, b) => b.prioridad - a.prioridad)
-      .slice(0, trabajo.length - params.maxParadas);
+      .slice(0, Math.max(0, trabajo.length - params.maxParadas));
     for (const s of sobran) {
       recortadas.push({
         maquina_id: s.maquina_id,
@@ -197,6 +209,7 @@ export function ordenarYValidar(
         motivo: p.motivo,
         limpieza_profunda: !!p.limpieza_profunda,
         requiere_pesaje: !!p.requiere_pesaje,
+        obligatoria: !!p.obligatoria,
         orden: i + 1,
         km_desde_anterior: Math.round(d * 10) / 10,
       };
@@ -250,7 +263,20 @@ export function ordenarYValidar(
   // Si no cabe en la jornada, cae la de menor prioridad y se recalcula. El
   // orden óptimo cambia al quitar una parada, así que no basta con restar.
   while (resultado.horas > params.horasJornada && trabajo.length > 0) {
-    const menos = [...trabajo].sort((a, b) => b.prioridad - a.prioridad)[0];
+    const candidatas = trabajo.filter((p) => !p.obligatoria);
+    // Solo quedan obligatorias y aun así no cabe: se entrega la ruta como está
+    // y el exceso se reporta. Recortar aquí sería desobedecer en silencio.
+    if (candidatas.length === 0) {
+      const excede = Math.round(
+        (resultado.horas - params.horasJornada) * 60,
+      );
+      recortadas.push({
+        maquina_id: "",
+        motivo: `Las paradas obligatorias por sí solas se pasan ${excede} min de la jornada de ${params.horasJornada} h. No se recortó ninguna: hay que quitar una a mano o alargar el día.`,
+      });
+      break;
+    }
+    const menos = [...candidatas].sort((a, b) => b.prioridad - a.prioridad)[0];
     // En minutos y no en horas redondeadas: "daba 4.0 h y la jornada es de 4 h"
     // se lee como un absurdo cuando en realidad se pasaba por dos minutos.
     const excedeMin = Math.max(

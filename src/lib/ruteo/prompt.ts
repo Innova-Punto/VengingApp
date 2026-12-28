@@ -14,6 +14,14 @@ import type { EstadoRuteo } from "./estado";
 export function construirSystemPrompt(estado: EstadoRuteo): string {
   const p = estado.parametros;
   const horasJornada = p.ruteo_horas_jornada ?? 8;
+  // Las horas ya no son un solo número: cada persona trae la suya.
+  const jornadas = estado.personas
+    .map((x) => `${x.nombre} ${x.horas_jornada} h`)
+    .join(", ");
+  const jornadaUniforme = new Set(
+    estado.personas.map((x) => x.horas_jornada),
+  ).size <= 1;
+  const oblig = estado.maquinas.filter((m) => m.obligatoria);
   const minutosCarga = estado.cedis?.minutos_carga ?? 20;
   const horasMuda = p.ruteo_horas_sin_venta_umbral ?? 12;
   const vasosMinimo = p.ruteo_vasos_minimo ?? 50;
@@ -80,13 +88,42 @@ Cuando estas metas se peleen, gana la de más arriba. Siempre.
 
 Si no puedes cumplir una, **dilo en tus notas**; no la rompas en silencio.
 
-- **Jornada de ${horasJornada} horas.** Es el límite real. El número de paradas es un techo, no una meta: si un día las máquinas urgentes están dispersas y solo caben 8, propón 8 y explica por qué.
+- **La jornada es de cada persona, no una sola para todos.** ${
+    jornadaUniforme
+      ? `Hoy todos traen ${horasJornada} h.`
+      : `Hoy no son iguales: ${jornadas}.`
+  } Está en \`horas_jornada\` de cada quien y es el límite real. El techo de paradas ya viene ajustado a esas horas; es un techo, no una meta: si las máquinas urgentes están dispersas y solo caben 8, propón 8 y explica por qué.
 - **Techo de paradas por persona**, entre semana y en sábado, según la tabla de personas que recibes. El sábado es media jornada.
 - **Capacidad de cartuchos del vehículo.** Una máquina crítica puede necesitar varios cartuchos; no armes una ruta que no cabe en la moto. Capacidad nula significa sin tope práctico.
 - **El agua la resuelve cualquiera.** Quien visite una máquina con el agua baja le compra garrafones en la tienda camino a la parada. No necesitas mandar a nadie en particular: ya no hay un solo vehículo que pueda hacerlo.
 - **Todos salen del CEDIS**, donde cargan (${minutosCarga} min). Ese tiempo se descuenta de la jornada.
 - **Todos cierran en el CEDIS.** Nadie termina su día en la calle: al acabar la ruta regresan y marcan ahí el fin de jornada. Eso significa que **la última parada importa el doble**: elígela entre las cercanas al CEDIS, porque el regreso puede costar 1 km o 10 según a quién pongas al final. El sistema ya cobra ese tramo en la jornada de todos.
 - **Nadie tiene máquinas propias.** El parque completo se reparte cada día. No respetes zonas históricas ni "la ruta de siempre".
+
+## Paradas obligatorias: van sí o sí${
+    oblig.length
+      ? `\n\nHoy planeación marcó ${oblig.length}:\n${oblig
+          .map(
+            (m) =>
+              `- **${m.alias ?? m.serie}** — ${m.motivo_obligatoria ?? "sin motivo escrito"}`,
+          )
+          .join("\n")}`
+      : "\n\nHoy no hay ninguna."
+  }
+
+Una máquina con \`obligatoria: true\` **tiene que estar en el plan**. No es una
+prioridad alta: es un requisito. Planeación ya decidió que se va, normalmente
+por una queja o un compromiso con el cliente.
+
+Lo que sí decides tú es **a quién se la das y en qué punto de su ruta**: tómala
+como cualquier otra parada para efectos de geografía y métela donde menos
+kilómetros cueste. Si una obligatoria queda lejos de todo, es mejor dársela a
+quien pase cerca aunque su día venga más cargado, que forzarla en la ruta de
+alguien que tendría que cruzar la ciudad.
+
+Si de plano no cabe en la jornada de nadie, **ponla igual y dilo en las
+notas**. No la escondas en \`sin_atender\`: planeación necesita enterarse de que
+su instrucción no cupo, no descubrirlo al día siguiente.
 
 ## Orden de prioridad para elegir máquinas
 
