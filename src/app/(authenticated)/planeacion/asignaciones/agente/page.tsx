@@ -65,7 +65,7 @@ export default async function AgentePage({
     db
       .from("operadores_ruteo")
       .select(
-        "operador_id, puesto, vehiculo_id, max_paradas, max_paradas_sabado, operador:profiles(full_name)",
+        "operador_id, puesto, vehiculo_id, max_paradas, max_paradas_sabado, incluir_por_default, operador:profiles(full_name)",
       )
       .eq("activo", true),
     db
@@ -103,6 +103,7 @@ export default async function AgentePage({
       vehiculo_id: string | null;
       max_paradas: number | null;
       max_paradas_sabado: number | null;
+      incluir_por_default: boolean | null;
       operador: Emb<{ full_name: string | null }>;
     }[] | null,
   )
@@ -115,14 +116,17 @@ export default async function AgentePage({
         (esSabado ? o.max_paradas_sabado : o.max_paradas) ?? 9,
       ),
       horas_default: esSabado ? horasBase / 2 : horasBase,
+      incluir_por_default: o.incluir_por_default ?? true,
     }))
-    .sort((a, b) =>
-      a.puesto === b.puesto
-        ? a.nombre.localeCompare(b.nombre, "es")
-        : a.puesto === "supervisor"
-          ? 1
-          : -1,
-    );
+    // Primero quienes salen a diario, luego el supervisor, y hasta abajo los de
+    // apoyo: el orden de la lista es el orden en que se decide el día.
+    .sort((a, b) => {
+      if (a.incluir_por_default !== b.incluir_por_default) {
+        return a.incluir_por_default ? -1 : 1;
+      }
+      if (a.puesto !== b.puesto) return a.puesto === "supervisor" ? 1 : -1;
+      return a.nombre.localeCompare(b.nombre, "es");
+    });
 
   const vehiculosOpc: VehiculoOpcion[] = lista(
     vehRes.data as unknown as VehiculoOpcion[] | null,
