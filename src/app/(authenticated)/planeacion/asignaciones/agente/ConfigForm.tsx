@@ -8,6 +8,9 @@ import {
   techoParadas,
   type ConfigCorrida,
   type ModoCorrida,
+  type PapelHoy,
+  TECHO_SUPERVISOR_COMO_OPERADOR,
+  TECHO_SUPERVISOR_COMO_OPERADOR_SABADO,
 } from "@/lib/ruteo/config";
 
 import GenerarButton from "./GenerarButton";
@@ -42,6 +45,7 @@ type FilaOperador = {
   incluido: boolean;
   horas: string;
   vehiculo_id: string | null;
+  papel: PapelHoy;
 };
 
 /**
@@ -84,6 +88,7 @@ export default function ConfigForm({
           incluido: o.incluir_por_default,
           horas: String(o.horas_default),
           vehiculo_id: o.vehiculo_id,
+          papel: (o.puesto === "supervisor" ? "supervisor" : "operador") as PapelHoy,
         },
       ]),
     ),
@@ -99,13 +104,29 @@ export default function ConfigForm({
   }
 
   const incluidos = operadores.filter((o) => filas[o.operador_id]?.incluido);
+  /**
+   * El techo de catálogo vale mientras haga su papel. Si el supervisor sale a
+   * surtir, su techo es el de alguien que surte en camioneta, no el que tiene
+   * reservado para supervisar.
+   */
+  function techoDe(o: OperadorOpcion): number {
+    const f = filas[o.operador_id];
+    if (o.puesto === "supervisor" && f?.papel === "operador") {
+      return esSabado
+        ? TECHO_SUPERVISOR_COMO_OPERADOR_SABADO
+        : TECHO_SUPERVISOR_COMO_OPERADOR;
+    }
+    return o.max_paradas;
+  }
+
   const capacidad = useMemo(
     () =>
       incluidos.reduce((s, o) => {
         const h = Number(filas[o.operador_id]?.horas) || 0;
-        return s + techoParadas(o.max_paradas, h, horasBase);
+        return s + techoParadas(techoDe(o), h, horasBase);
       }, 0),
-    [incluidos, filas, horasBase],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [incluidos, filas, horasBase, esSabado],
   );
 
   const sinAgregar = maquinas.filter(
@@ -118,6 +139,7 @@ export default function ConfigForm({
       operador_id: o.operador_id,
       horas: Number(filas[o.operador_id]?.horas) || o.horas_default,
       vehiculo_id: filas[o.operador_id]?.vehiculo_id ?? null,
+      papel: filas[o.operador_id]?.papel,
     })),
     obligatorias: obligatorias.filter((o) => o.motivo.trim()),
   };
@@ -207,6 +229,7 @@ export default function ConfigForm({
               <th className="px-3 py-2 font-medium">Operador</th>
               <th className="px-3 py-2 font-medium">Horas</th>
               <th className="px-3 py-2 font-medium">Vehículo</th>
+              <th className="px-3 py-2 font-medium">Hoy hace</th>
               <th className="px-3 py-2 text-right font-medium">Paradas</th>
             </tr>
           </thead>
@@ -272,8 +295,27 @@ export default function ConfigForm({
                       ))}
                     </select>
                   </td>
+                  <td className="px-3 py-2">
+                    {o.puesto === "supervisor" ? (
+                      <select
+                        value={f?.papel ?? "supervisor"}
+                        disabled={!f?.incluido}
+                        onChange={(e) =>
+                          setFila(o.operador_id, {
+                            papel: e.target.value as PapelHoy,
+                          })
+                        }
+                        className="rounded-md border border-zinc-300 px-2 py-1 text-sm focus:border-zinc-900 focus:outline-none disabled:bg-zinc-50"
+                      >
+                        <option value="supervisor">Supervisión</option>
+                        <option value="operador">Surtido</option>
+                      </select>
+                    ) : (
+                      <span className="text-sm text-zinc-500">Surtido</span>
+                    )}
+                  </td>
                   <td className="px-3 py-2 text-right tabular-nums text-zinc-700">
-                    {f?.incluido ? techoParadas(o.max_paradas, h, horasBase) : "—"}
+                    {f?.incluido ? techoParadas(techoDe(o), h, horasBase) : "—"}
                   </td>
                 </tr>
               );
@@ -281,7 +323,9 @@ export default function ConfigForm({
           </tbody>
         </table>
         <p className="border-t border-zinc-100 px-4 py-2 text-xs text-zinc-500">
-          El techo de paradas se recalcula solo con las horas. Desmarcar a
+          El techo de paradas se recalcula solo con las horas y con lo que haga
+          ese día: el supervisor que sale a surtir lleva más paradas que el que
+          sale a supervisar, porque no necesita holgura para incidencias. Desmarcar a
           alguien es para hoy — si ya no trabaja aquí, hay que darlo de baja en
           el catálogo de ruteo.
         </p>

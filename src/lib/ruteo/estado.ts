@@ -3,8 +3,11 @@ import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import {
   type ConfigCorrida,
+  EN_SITIO_SUPERVISOR_COMO_OPERADOR,
   HORAS_DEFAULT,
   type ModoCorrida,
+  TECHO_SUPERVISOR_COMO_OPERADOR,
+  TECHO_SUPERVISOR_COMO_OPERADOR_SABADO,
   techoParadas,
 } from "./config";
 
@@ -569,15 +572,24 @@ export async function construirEstado(
     const veh = cfg?.vehiculo_id
       ? (vehiculoPorId.get(cfg.vehiculo_id) ?? vehCatalogo)
       : vehCatalogo;
-    const esSupervisor = o.puesto === "supervisor";
+    // El papel de HOY, que no siempre es el puesto de catálogo: hay días en
+    // que el supervisor sale a surtir como cualquiera. Cuando eso pasa su día
+    // se arma con otra lógica —más paradas, menos holgura— y el prompt deja de
+    // pedirle el barrido de supervisión, porque hoy no lo va a hacer.
+    const puestoCatalogo = o.puesto ?? "operador";
+    const papel = cfg?.papel ?? puestoCatalogo;
+    const bajaDeSupervisor = puestoCatalogo === "supervisor" && papel === "operador";
+    const esSupervisor = papel === "supervisor";
     const horas = cfg?.horas ?? horasDefault;
-    const techoCatalogo = Number(
-      esSabado ? (o.max_paradas_sabado ?? 5) : (o.max_paradas ?? 11),
-    );
+    const techoCatalogo = bajaDeSupervisor
+      ? esSabado
+        ? TECHO_SUPERVISOR_COMO_OPERADOR_SABADO
+        : TECHO_SUPERVISOR_COMO_OPERADOR
+      : Number(esSabado ? (o.max_paradas_sabado ?? 5) : (o.max_paradas ?? 11));
     return {
       id: o.operador_id,
       nombre: perfil?.full_name ?? "—",
-      puesto: o.puesto ?? "operador",
+      puesto: papel,
       vehiculo: veh?.identificador ?? null,
       // null = sin tope práctico (la camioneta).
       capacidad_cartuchos: veh?.capacidad_cartuchos ?? null,
@@ -611,9 +623,9 @@ export async function construirEstado(
       // el número que hace que la jornada completa cuadre con los otros dos
       // parámetros como están. Si algún día el fijo se parte por vehículo,
       // éste tiene que volver a ~32.7 el mismo día, o la cuenta se va al alza.
-      minutos_en_sitio: Number(
-        o.min_en_sitio_estimado ?? (esSupervisor ? 28.6 : 24),
-      ),
+      minutos_en_sitio: bajaDeSupervisor
+        ? EN_SITIO_SUPERVISOR_COMO_OPERADOR
+        : Number(o.min_en_sitio_estimado ?? (esSupervisor ? 28.6 : 24)),
     };
   });
 
