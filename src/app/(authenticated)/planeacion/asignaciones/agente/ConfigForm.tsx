@@ -19,6 +19,12 @@ export type OperadorOpcion = {
   vehiculo_id: string | null;
   max_paradas: number;
   horas_default: number;
+  /**
+   * Si viene palomeado al abrir. false para quien sale a ruta solo cuando
+   * planeación lo decide: aparece en la lista, pero no marcado, para que nadie
+   * tenga que acordarse de desmarcarlo cada mañana.
+   */
+  incluir_por_default: boolean;
 };
 
 export type VehiculoOpcion = {
@@ -75,7 +81,7 @@ export default function ConfigForm({
       operadores.map((o) => [
         o.operador_id,
         {
-          incluido: true,
+          incluido: o.incluir_por_default,
           horas: String(o.horas_default),
           vehiculo_id: o.vehiculo_id,
         },
@@ -225,6 +231,11 @@ export default function ConfigForm({
                     {o.puesto === "supervisor" && (
                       <span className="ml-1.5 text-xs text-zinc-500">
                         supervisor
+                      </span>
+                    )}
+                    {!o.incluir_por_default && (
+                      <span className="ml-1.5 rounded bg-zinc-100 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-zinc-600">
+                        apoyo
                       </span>
                     )}
                   </td>
