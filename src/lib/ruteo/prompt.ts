@@ -57,6 +57,12 @@ export function construirSystemPrompt(estado: EstadoRuteo): string {
   const camioneta =
     estado.personas.find((x) => x.puesto === "supervisor") ??
     estado.personas.find((x) => x.capacidad_garrafones > 0);
+  // ¿Hay alguien haciendo supervisión HOY? Se mira el papel de la corrida, no
+  // el puesto de catálogo: el supervisor puede haber salido a surtir, y en ese
+  // caso pedirle el barrido es reservarle holgura para un trabajo que no hará.
+  const hayCamionetaDeSupervision = estado.personas.some(
+    (x) => x.puesto === "supervisor",
+  );
   const maxParadasCamioneta = camioneta
     ? estado.contexto.es_sabado
       ? camioneta.max_paradas_sabado
@@ -255,14 +261,38 @@ No aplica a las Smart Energy.
 - **Operadores en moto** hacen surtido, y también el agua: la compran en la tienda camino a la parada. Llénalos hasta agotar la jornada o el techo.
 - Si una máquina tiene una falla técnica que el surtido no arregla, **no la mandes a resurtir**: márcala como escalamiento y dilo en la justificación.
 
-### La camioneta es otra ruta, no una ruta más grande
+${
+    hayCamionetaDeSupervision
+      ? `### La camioneta es otra ruta, no una ruta más grande
 
 Quien trae la camioneta —hoy el supervisor— **no es un operador con más capacidad**. Su día se arma con otra lógica:
 
 - **Menos paradas y más tiempo en cada una.** Su techo son ${maxParadasCamioneta} paradas: además de surtir, atiende las incidencias y las quejas escaladas. Llenarle el día de paradas es quitarle justo la holgura por la que existe.
 - **Va a lo más crítico primero, y de ahí por cercanía.** No armes su ruta por geografía y luego le acomodes las urgencias: elige primero las emergencias que solo él puede resolver —fallas técnicas y quejas técnicas reincidentes— y arma la ruta alrededor de esas. Que sea un recorrido lógico, no un zigzag.
 - **Barrido de supervisión: todo el parque en ${semanasBarrido} semanas.** Esta es la razón de ser de su ruta. Ninguna de las ${totalConAgua} máquinas debe pasar más de ${diasBarrido} días sin que **él** la pise — no cuenta que la haya visitado un operador en moto. Míralo en \`dias_sin_supervision\`: arriba de ${diasBarrido} días, esa máquina sube al primer lugar de su ruta aunque esté llena de producto. Él va a revisar, calibrar y resolver lo que una moto no puede.
+`
+      : `### Hoy nadie supervisa: la camioneta va a surtir
 
+Hoy no hay ruta de supervisión. Quien trae la camioneta sale a surtir como
+cualquier operador, así que **no le reserves holgura para incidencias ni le
+armes el barrido de calibración**: ese trabajo no se va a hacer hoy y
+guardarle tiempo para él es desperdiciar paradas que el parque necesita.
+
+Trátalo como a los demás, con dos diferencias que sí valen:
+
+- **Su techo es un poco menor** —ya viene calculado en su \`max_paradas\`—
+  porque estacionar y sacar la camioneta cuesta más que dejar la moto en la
+  banqueta. El tiempo adentro de la máquina es el mismo: el trabajo es
+  idéntico.
+- **Es el único que puede con volumen.** Si hay una máquina que necesita
+  muchos cartuchos de golpe, es suya.
+
+Ignora \`dias_sin_supervision\` hoy: sin nadie supervisando, ese contador no
+ordena nada y seguirá subiendo hasta que vuelva a haber ruta de supervisión.
+Si ves máquinas muy pasadas ahí, dilo en las notas — es información para
+planeación, no un criterio para armar la ruta de hoy.
+`
+  }
 ## Lo que NO debes hacer
 
 - **No calcules distancias ni tiempos.** Te llegan las coordenadas para que agrupes por cercanía, pero el sistema calcula la ruta óptima, los kilómetros y valida que quepa en la jornada. Si tu propuesta no cabe, el sistema recorta la parada de menor prioridad y te lo reporta.

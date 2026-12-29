@@ -8,8 +8,44 @@
  * Null en la corrida = plantilla del catálogo, que es lo que usa el cron.
  */
 
+/**
+ * Qué papel juega HOY, que no siempre es su puesto de catálogo.
+ *
+ * El supervisor existe para lo que una moto no puede resolver: incidencias,
+ * quejas técnicas reincidentes y el barrido de calibración. Pero hay semanas
+ * —como ésta, con el equipo a la mitad— en que lo que hace falta es que surta
+ * como cualquiera, y entonces su día se arma con otra lógica: más paradas y
+ * menos holgura. Eso se decide por corrida, no cambiándole el puesto en el
+ * catálogo, porque el puesto sigue siendo el suyo.
+ */
+export type PapelHoy = "operador" | "supervisor";
+
+/**
+ * Lo que puede un supervisor cuando sale a surtir, no a supervisar.
+ *
+ * Ocho y no nueve como las motos: el tiempo adentro de la máquina es el mismo
+ * —el trabajo es idéntico— pero estacionar y sacar la camioneta cuesta más que
+ * dejar la moto en la banqueta, y eso se paga en cada parada.
+ */
+export const TECHO_SUPERVISOR_COMO_OPERADOR = 8;
+export const TECHO_SUPERVISOR_COMO_OPERADOR_SABADO = 4;
+
+/**
+ * Minutos en sitio del supervisor cuando va como operador.
+ *
+ * Su 28.6 del catálogo trae adentro el trabajo de supervisión —revisar,
+ * calibrar, levantar incidencias—, que hoy no va a hacer. Surtiendo tarda lo
+ * que tarda un operador: Jonathan mide 25.6 de promedio. No se usa el 24 de
+ * las motos porque ese número viene deflactado a propósito (el costo fijo de
+ * 14 min está medido sobre la camioneta, así que a las motos les sobra); para
+ * la camioneta ese 14 es el correcto y el tiempo en sitio va sin descuento.
+ */
+export const EN_SITIO_SUPERVISOR_COMO_OPERADOR = 26;
+
 export type OperadorConfig = {
   operador_id: string;
+  /** Qué hace hoy. Ausente = lo que diga su puesto en el catálogo. */
+  papel?: PapelHoy;
   /** Horas hábiles de ESA persona ESE día. No es el global del parámetro. */
   horas: number;
   /** Puede no ser el de su catálogo: hay días en que se intercambian. */
@@ -86,6 +122,8 @@ export function limpiarConfig(raw: unknown): ConfigCorrida | null {
       ),
       vehiculo_id:
         typeof o.vehiculo_id === "string" && o.vehiculo_id ? o.vehiculo_id : null,
+      papel:
+        o.papel === "operador" || o.papel === "supervisor" ? o.papel : undefined,
     }));
 
   const obligatorias = (Array.isArray(c.obligatorias) ? c.obligatorias : [])
